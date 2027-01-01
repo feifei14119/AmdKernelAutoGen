@@ -149,3 +149,19 @@ def test_repeat_does_not_erase_failure(project, monkeypatch):
     status = core.status(home, root, "rerun")
     assert status["results"]["workflow"] == "fail" and not status["ready"]
     assert status["experiments"]["workflow"] == "0"
+
+
+def test_regression_library(project):
+    from harness import learning
+    home, root = project
+    core.create(home, root, dict(id="broken", project="gfx1100", base="HEAD",
+                                 objective="missing workflow", requires=["workflow"]))
+    result = core.execute(home, root, "broken", "workflow")
+    records = learning.failures(home, "gfx1100")
+    assert records[0]["evidence"] == result["id"]
+    replay = learning.replay(home, root, "broken")
+    assert replay["status"] != "pass" and replay["covered"] == [result["id"]]
+    path = home / "regressions" / (result["id"] + ".json")
+    path.write_text("{}")
+    with pytest.raises(ValueError, match="changed"):
+        learning.failures(home, "gfx1100")

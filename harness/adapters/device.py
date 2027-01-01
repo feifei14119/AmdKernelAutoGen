@@ -202,6 +202,8 @@ def observe(dest: Path):
 
 
 def inputs(gate: str) -> list[Path]:
+    if gate == "research":
+        return [Path(__file__).resolve().with_name("research.py")]
     if gate == "metamorphic":
         return [Path(__file__).resolve().with_name("metamorphic.py")]
     if gate == "model_cpu":

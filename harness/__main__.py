@@ -16,6 +16,10 @@ def cli():
     sub = p.add_subparsers(dest="action", required=True)
     from . import service
     service.arguments(sub)
+    sub.add_parser("failures").add_argument("project", choices=core.PROJECTS)
+    q = sub.add_parser("regress")
+    q.add_argument("key")
+    q.add_argument("--gpu", action="store_true")
     sub.add_parser("queue")
     r = sub.add_parser("review")
     r.add_argument("key")
@@ -39,6 +43,11 @@ def cli():
     if home.is_relative_to(root):
         raise ValueError("store evidence outside candidate")
     home.mkdir(mode=0o700, exist_ok=True, parents=True)
+    from . import learning
+    if a.action == "failures":
+        return learning.failures(home, a.project)
+    if a.action == "regress":
+        return learning.replay(home, root, a.key, a.gpu)
     if a.action in ("serve", "submit", "job", "cancel"):
         return service.cli(a, home, root)
     if a.action == "review":

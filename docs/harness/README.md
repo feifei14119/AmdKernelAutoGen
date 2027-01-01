@@ -65,3 +65,17 @@ python3 -B -m harness cancel inventory-demo
 MLOP 运行在独立快照，使用受信起点中的预算声明。运行中可检查 HARNESS_HOME/checkpoints 下各运行 ID 的逐题清单。手动恢复使用 `python3 -B -m harness run TASK mlop --gpu --resume-id RUN_ID`。服务自动查找同一任务和源码最近的中断记录。保留整个证据库和先前快照，原始候选清单中的绝对路径仍指向原实验。已开始计时但没有封存的题需独立审查，禁止静默换用下一轮。
 
 交叉验证先用 `python3 -B -m harness.adapters.mlop_cross --archive ARCHIVE` 核对历史参考，再加 `--outputs OUTPUT --snapshot SNAPSHOT --out CROSS --gpu`，将标准输出重定向到独立 JSONL 文件。保留原始 S6 构建。省略 --gpu 可读取已完成的交叉面板。不要把仅离线核对参考的结果计为真机复现。
+
+## 研究与失败回放
+
+第四阶段为 `e43f63b`。研究入口和失败记录复用已冻结的 Git 提交及受信检查器。以下命令在可信工具目录执行。
+
+```bash
+python3 -B -m harness create examples/research.json
+python3 -B -m harness run research-demo research
+python3 -B -m harness check research-demo
+python3 -B -m harness failures gfx1100
+python3 -B -m harness.dataset --home "$HARNESS_HOME"
+```
+
+每次门执行失败或证据不足时，regressions 目录会生成指向原始实验的 JSON 用例。用 `python3 -B -m harness regress TASK` 在新候选任务上批量回放同项目且在当前范围内的失败门。相同门合并执行，GPU 需显式传入 --gpu。回放重走受信入口，不执行失败日志中的命令。用例只保证重放整个相关门，具体反例还需结合结构变形报告。未决和失败都会留档。生成的研究结果不能直接修改生产排序逻辑、验收阈值或盲测输入。硬件历史观测、模拟器实验和新的硬件验证应分别解读。

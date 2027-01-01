@@ -26,7 +26,7 @@ def impact(paths: list[str]) -> list[str]:
         elif parts[:3] == ("gfx1100", "kernel_gen", "gemm"):
             gates.update(("workflow", "mlop_cpu", *GPU_GATES))
         else:
-            gates.update(("public", "workflow", "simulator", "mlop_cpu", *GPU_GATES))
+            gates.update(("research", "public", "workflow", "simulator", "mlop_cpu", *GPU_GATES))
     return sorted(gates)
 
 
@@ -52,6 +52,7 @@ study="$1/mlop/gemm/llm_study"
 """ + body, "gemm", str(gfx), str(out), str(Path(__file__).resolve().with_name("mlop.py"))]
 
     return {
+        "research": ["python3", "-B", str(Path(__file__).resolve().with_name("research.py")), str(root), str(out)],
         "metamorphic": ["python3", "-B", str(Path(__file__).resolve().with_name("metamorphic.py")), str(root), str(out)],
         "public": ["bash", "-euo", "pipefail", "-c", """
 export PYTEST_ADDOPTS='--color=no'
@@ -182,6 +183,9 @@ def _validate_mlop(out):
 
 
 def validate_output(gate, out: Path):
+    if gate == "research":
+        from . import research
+        return research.validate(out)
     if gate == "metamorphic":
         from . import metamorphic
         return metamorphic.validate(out)

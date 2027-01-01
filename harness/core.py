@@ -160,6 +160,8 @@ def execute(home, root, key, gate, gpu=False, resume_id=None):
 
     row = evidence.run(home, root, key, gate, requested, plan["timeout"], meta, manage=managed)
     result = verdict(project, row)
+    from . import learning
+    learning.record(home, row, result, plan["project"])
     return dict(id=row["id"], gate=gate, status=result, duration=row["duration"],
                 output=str(out), error=row.get("error") or (
                     "missing or invalid gate evidence" if result == "unresolved" else None))
