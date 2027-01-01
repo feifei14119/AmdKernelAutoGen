@@ -67,7 +67,7 @@ export ROCR_VISIBLE_DEVICES='' HIP_VISIBLE_DEVICES='' CUDA_VISIBLE_DEVICES='' HF
 bash "$1/model/Qwen2.5-0.5B/test.sh" --device cpu | tee "$2/model.log"
 """, "model", str(gfx), str(out)],
         "mlop_cpu": gemm("""
-PYTEST_ADDOPTS= python3 -B -m pytest -q --color=no --junitxml="$2/mlop_cpu.xml" S3_asm/test/test_dense.py S3_asm/test/test_decode.py \
+PYTEST_ADDOPTS= python3 -B -m pytest -q -p no:cacheprovider --color=no --junitxml="$2/mlop_cpu.xml" S3_asm/test/test_dense.py S3_asm/test/test_decode.py \
  S6_bench/external/test_fixed.py "$study"/test_*.py | tee "$2/mlop_cpu.log"
 """),
         "peek": gemm(auto + """

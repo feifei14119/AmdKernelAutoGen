@@ -78,3 +78,22 @@ def test_external_receipts(tmp_path):
             extra.symlink_to(report)
         with pytest.raises(ValueError):
             evidence.verify(tmp_path, row["id"])
+
+
+def test_managed_sampling_is_sealed(tmp_path):
+    from contextlib import contextmanager
+    import pytest
+
+    @contextmanager
+    def manage(folder):
+        (folder / "device.jsonl").write_text('{"phase":"before"}\n')
+        yield tmp_path, [sys.executable, "-V"]
+        raise ValueError("telemetry drift")
+
+    row = run(tmp_path, tmp_path, "t", "gate", ["requested"], 10, {}, manage=manage)
+    assert row["status"] == "unresolved" and row["code"] == 0
+    assert row["error"] == "telemetry drift"
+    verify(tmp_path, row["id"])
+    (tmp_path / "runs" / row["id"] / "device.jsonl").write_text("")
+    with pytest.raises(ValueError, match="log modified"):
+        verify(tmp_path, row["id"])

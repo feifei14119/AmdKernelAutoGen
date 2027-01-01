@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-from . import core, evidence
+from . import core, evidence, resources, snapshot
 
 
 def cli():
@@ -14,6 +14,12 @@ def cli():
                    "~/.local/state/AmdKernelAutoGen/harness"))
     p.add_argument("--root", type=Path, default=Path.cwd())
     sub = p.add_subparsers(dest="action", required=True)
+    sub.add_parser("queue")
+    for command in ("freeze", "worktree", "inspect"):
+        q = sub.add_parser(command)
+        q.add_argument("name")
+        if command != "inspect":
+            q.add_argument("revision", default="HEAD", nargs="?")
     sub.add_parser("create").add_argument("file", type=Path)
     for action in ("status", "check", "run", "history", "verify", "reproduce"):
         q = sub.add_parser(action)
@@ -27,6 +33,23 @@ def cli():
     if home.is_relative_to(root):
         raise ValueError("store evidence outside candidate")
     home.mkdir(mode=0o700, exist_ok=True, parents=True)
+    if a.action == "queue":
+        return resources.waiting()
+    if a.action == "worktree":
+        return {"path": str(snapshot.worktree(root, a.name, a.revision))}
+    if a.action in ("freeze", "inspect"):
+        folder = home / "frozen" / core.task_path(home, a.name).stem
+        manifest = folder / "manifest.json"
+        source = folder / "src"
+        if a.action == "freeze":
+            folder.mkdir(parents=True)
+            data = snapshot.freeze(root, source, a.revision)
+            with manifest.open("x") as stream:
+                json.dump(data, stream, sort_keys=True)
+        else:
+            data = json.loads(manifest.read_text())
+            snapshot.verify(source, data)
+        return {"revision": data["revision"], "path": str(source), "digest": core.digest(data)}
     if a.action == "create":
         return core.create(home, root, json.loads(a.file.read_text()))
     if a.action == "history":
@@ -52,6 +75,6 @@ if __name__ == "__main__":
         print(json.dumps(result, ensure_ascii=False, indent=2))
         if isinstance(result, dict) and result.get("status", "pass") != "pass":
             sys.exit(1)
-    except (OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError) as exc:
+    except (RuntimeError, OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"harness: {exc}", file=sys.stderr)
         sys.exit(2)

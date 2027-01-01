@@ -1,5 +1,5 @@
 """Local experiment ledger. Keep home outside the candidate's write boundary."""
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -56,7 +56,7 @@ def _source(root):
 
 
 def run(home: Path, root: Path, task: str, gate: str, argv: list[str],
-        timeout: float, meta: dict) -> dict:
+        timeout: float, meta: dict, *, manage=None) -> dict:
     """Capture binary output directly to disk. Status describes process execution."""
     root = root.resolve()
     key = uuid.uuid4().hex
@@ -78,26 +78,39 @@ def run(home: Path, root: Path, task: str, gate: str, argv: list[str],
                       code=None, status="unresolved")
         start = time.monotonic()
         try:
-            proc = subprocess.Popen(argv, cwd=root, start_new_session=True,
-                                    stdin=subprocess.DEVNULL, stdout=out, stderr=err)
-        except (OSError, ValueError) as exc:
-            record["error"] = str(exc)
-        else:
-            try:
-                code = proc.wait(timeout=timeout)
-                record.update(code=code, status="pass" if code == 0 else "fail")
-            except subprocess.TimeoutExpired:
+            with (manage(folder) if manage else nullcontext((root, argv))) as (cwd, command):
+                if manage:
+                    record.update(cwd=str(cwd), argv=command, command=shlex.join(command),
+                                  source=_source(cwd))
+                    record["environment"]["executable"] = shutil.which(command[0])
+                proc = subprocess.Popen(command, cwd=cwd, start_new_session=True,
+                                        stdin=subprocess.DEVNULL, stdout=out, stderr=err)
                 try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                record.update(code=proc.wait(), error="timeout")
+                    code = proc.wait(timeout=timeout)
+                    record.update(code=code, status="pass" if code == 0 else "fail")
+                except subprocess.TimeoutExpired:
+                    try:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    record.update(code=proc.wait(), error="timeout")
+                except BaseException:
+                    try:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    proc.wait()
+                    raise
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            record.update(status="unresolved", error=str(exc))
         record["duration"] = time.monotonic() - start
     if "output" in meta:
         try:
             record["outputs"] = inventory(Path(meta["output"]))
         except (OSError, ValueError) as exc:
             record.update(status="unresolved", error=str(exc))
+    if (folder / "device.jsonl").exists():
+        logs += ("device.jsonl",)
     record["sha256"] = {name: _digest(folder / name) for name in logs}
     path = folder / "record.json"
     data = json.dumps(record, sort_keys=True, allow_nan=False, indent=2).encode()
@@ -127,7 +140,7 @@ def verify(home: Path, id: str) -> dict:
         record = json.loads(data)
         if record["task"] != row[0] or record["id"] != id:
             raise ValueError(f"index mismatch: {id}")
-        for name in ("stdout.log", "stderr.log"):
+        for name in record["sha256"]:
             if _digest(folder / name) != record["sha256"][name]:
                 raise ValueError(f"log modified: {id}/{name}")
         if "outputs" in record and inventory(Path(record["meta"]["output"])) != record["outputs"]:

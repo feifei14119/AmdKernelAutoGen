@@ -15,3 +15,18 @@ python3 -m harness history workflow-demo
 对上述每个命令可在子命令前加 `--root /absolute/candidate`。未跟踪或未提交内容阻止验收。不同提交、不同任务约束或不同工具版本的结果不能复用。运行超时和不可用的环境保留为未决。历史实验按执行顺序索引，重放产生新 ID，不执行记录中可能过期的任意 shell 命令。证据 home 必须由验收方独占并保护。SHA-256 用于发现损坏，不能防止有权同时重写索引和文件的人篡改。
 
 CPU 门包括 workflow、public、mlop_cpu、simulator 和 model_cpu。各自复用无历史资料检查、公共隔离、固定题测试、模拟预估留出和真实权重 CPU 路径。模型依赖本地权重。GPU 门为 peek 和 mlop。启动正式全量前确认磁盘容量和超时预算。失败不能通过重跑择优覆盖，修复后应使用新提交。check 未满足门时非零退出，status 可用于只读查询。
+
+## 隔离与调度
+
+第一阶段提交为 `96f4179`。第二阶段使用 Linux、Git、bubblewrap、用户命名空间和本机已初始化的子模块。开发副本共享 Git 元数据，验收快照独立检出。以下命令沿用上面的 HARNESS_HOME，每个名称仅首次创建时可用。
+
+```bash
+python3 -B -m harness worktree experiment HEAD
+python3 -B -m harness freeze baseline HEAD
+python3 -B -m harness inspect baseline
+python3 -B -m harness queue
+```
+
+worktree 返回 detached HEAD 开发目录。freeze 只取指定提交，inspect 重新核对源文件、索引、子模块与清单。运行门时另建快照。GPU 门和 GPU 重放均需显式传入 `--gpu`。仅使用 AUTO，监测发现冲突时应排查其他用户或服务，不要修改频率设置。短时干扰可能落在两次采样之间。
+
+同一用户、同一主机 /tmp 中的队列协调所有证据目录。queue 仅显示等待票据。CPU 和编译可并行，独占请求排队后阻止新的共享任务插队。进程退出释放内核锁。外部程序不会自动加入队列。隔离面向受管理的本地开发，无法抵御拥有宿主账户权限的攻击者或 GPU 驱动漏洞。保存原始失败副本，清理前先归档对应实验及其输出。

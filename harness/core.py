@@ -1,4 +1,5 @@
 """Trusted task plans and fail-closed evidence selection."""
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import re
@@ -6,8 +7,8 @@ import subprocess
 import uuid
 from pathlib import Path
 
-from . import evidence
-from .adapters import gfx1100
+from . import evidence, resources, sandbox, snapshot
+from .adapters import device, gfx1100
 
 PROJECTS = {"gfx1100": gfx1100}
 
@@ -72,12 +73,20 @@ def scope(root, plan):
                 plan=digest(plan))
 
 
-def verdict(project, row):
+def verdict(project, row, current_tools=None):
     if row["status"] != "pass":
         return row["status"]
     try:
+        meta = row["meta"]
+        frozen = meta["snapshot"]
+        if current_tools is not None and meta["tools"] != current_tools:
+            return "unresolved"
+        if (row["source"]["commit"] != frozen["revision"] or not meta["verified"]
+                or frozen["revision"] != meta["scope"]["revision"]
+                or (row["gate"] in project.GPU_GATES and "device.jsonl" not in row["sha256"])):
+            return "unresolved"
         project.validate_output(row["gate"], Path(row["meta"]["output"]))
-    except (ValueError, OSError):
+    except (KeyError, ValueError, OSError):
         return "unresolved"
     return "pass"
 
@@ -87,10 +96,13 @@ def status(home, root, key):
     info = scope(root, plan)
     results = {name: "pending" for name in info["required"]}
     ids = {}
+    current_tools = device.tools()
     for row in evidence.history(home, key):
-        if row["meta"].get("scope") == info and row["gate"] in results:
-            ids[row["gate"]] = row["id"]
-            results[row["gate"]] = verdict(PROJECTS[plan["project"]], row)
+        gate = row["gate"]
+        if (row["meta"].get("scope") == info and gate in results
+                and results[gate] != "fail"):
+            ids[gate] = row["id"]
+            results[gate] = verdict(PROJECTS[plan["project"]], row, current_tools)
     ok = bool(results) and not info["dirty"] and all(x == "pass" for x in results.values())
     return dict(**info, task=key, results=results, experiments=ids, ready=ok)
 
@@ -99,13 +111,46 @@ def execute(home, root, key, gate, gpu=False):
     plan = load(home, key)
     info = scope(root, plan)
     project = PROJECTS[plan["project"]]
+    if home.resolve().is_relative_to(root.resolve()):
+        raise ValueError("store evidence outside candidate")
     if info["dirty"] or gate not in info["required"]:
         raise ValueError("requires clean committed candidate and planned gate")
-    if gate in project.GPU_GATES:
-        raise ValueError("requires a managed GPU snapshot")
-    out = home / "artifacts" / uuid.uuid4().hex
+    is_gpu = gate in project.GPU_GATES
+    if is_gpu and not gpu:
+        raise ValueError("explicit --gpu required")
+    token = uuid.uuid4().hex
+    out = home / "artifacts" / token
+    dest = home / "snapshots" / token
     out.mkdir(parents=True)
-    row = evidence.run(home, root, key, gate, project.commands(root, out)[gate],
-                       plan["timeout"], dict(scope=info, output=str(out)))
-    return dict(id=row["id"], gate=gate, status=verdict(project, row),
-                duration=row["duration"], output=str(out))
+    meta = dict(scope=info, output=str(out), verified=False)
+    requested = project.commands(dest, out)[gate]
+
+    @contextmanager
+    def managed(folder):
+        kind = "gpu" if is_gpu else "cpu"
+        with resources.lease(kind, plan["timeout"]) as reservation:
+            meta["reservation"] = reservation
+            meta["tools"] = device.tools()
+            writable = device.binds(dest, gate)
+            allowed = tuple(map(str, writable))
+            frozen = snapshot.freeze(root, dest, info["revision"],
+                                     submodules=is_gpu, writable=allowed)
+            meta["snapshot"] = frozen
+            command = sandbox.prepare(dest, out, requested, writable=writable,
+                                      inputs=device.inputs(gate), gpu=is_gpu)
+            try:
+                with device.observe(folder) if is_gpu else nullcontext():
+                    yield dest, command
+            finally:
+                snapshot.verify(dest, frozen, writable=allowed)
+                if meta["tools"] != device.tools():
+                    raise ValueError("toolchain changed during execution")
+                if scope(root, load(home, key)) != info:
+                    raise ValueError("task or candidate changed during execution")
+                meta["verified"] = True
+
+    row = evidence.run(home, root, key, gate, requested, plan["timeout"], meta, manage=managed)
+    result = verdict(project, row)
+    return dict(id=row["id"], gate=gate, status=result, duration=row["duration"],
+                output=str(out), error=row.get("error") or (
+                    "missing or invalid gate evidence" if result == "unresolved" else None))
