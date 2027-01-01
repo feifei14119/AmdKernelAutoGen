@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 from asm_opt.core import read, require, sha
 from asm_opt.micro.feedback import paired
 from S5_isaOpt import workpoint
+from peekperf_regression.diagnostics.core_identity import frozen_core
 from S5_isaOpt.diagnostics.online_report import replay_samples
 
 
@@ -16,27 +17,11 @@ def bind(directory, online, batch, row):
     require(batch.isdecimal() and len(row["id"]) == 64
             and all(x in "0123456789abcdef" for x in row["id"]), "invalid crossover ID")
     archive = online / batch / "audit"
-    files = read(archive / "manifest.json")["files"]
-
-    def verified(name):
-        require(sha(archive / name) == files[name], "changed archive " + name)
-        return read(archive / name)
-
-    summary = verified("summary.json")
-    checkpoint = verified("evidence/checkpoint.json")
-    require(summary["winner"] == row["id"], "not the archived winner")
-    for name in sorted(checkpoint["steps"]):
-        if name.startswith("round-") and Path(name).name == name:
-            rec = verified("evidence/" + name)
-            if row in [rec["base"], *rec["rows"]]:
-                break
-    else:
-        raise ValueError("missing measured winner")
-    require(sha(archive / "recommended.s") == files["recommended.s"] == row["source_sha256"],
-            "unbound source")
+    measured, _, _, policy = frozen_core(archive)
+    require(measured == row, "not the archived measured winner")
     for suffix, key in ((".s", "source_sha256"), (".co", "plain_sha256"), (".clock.co", "clock_sha256")):
         require(sha(directory / (row["id"] + suffix)) == row[key], "changed " + suffix)
-    return checkpoint["context"]["config"]["policy"]
+    return policy
 
 
 def compare_panel(samples, policy):

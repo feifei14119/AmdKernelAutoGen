@@ -129,11 +129,12 @@ def proposals(space, history, stats, seed):
             stats["rejected"].append(str(exc))
 
     primary = min((item[0] for item in eligible.values()), key=parent_priority(history))
+    former = displaced_incumbent(history)
     lanes = [lane(*eligible.pop(primary["id"]))]
     if eligible:
-        peer = exploration_peer(primary, [item[0] for item in eligible.values()])
+        peer = exploration_peer(primary, [item[0] for item in eligible.values()],
+                                handoff=former is not None)
         lanes.append(lane(*eligible.pop(peer["id"])))
-    former = displaced_incumbent(history)
     if former and former["id"] in eligible:
         lanes.append(lane(*eligible[former["id"]]))
     yield from interleave(lanes)

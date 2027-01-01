@@ -177,7 +177,7 @@ def run_one(r,args):
     names={c["name"]:c for c in entries}
     screen=panel(run/"screen/summary.json",r,names,8)
     ranked=sorted((c["name"] for c in entries if c["kind"]!="hip"),key=lambda n:screen["arms"][n]["median_us"])
-    finalists=ranked[:4][::-1]
+    finalists=ranked[:search.FINALIST_LIMIT][::-1]
     confirm=panel(run/"confirm/summary.json",r,finalists,24)
     for receipt,expected in [(screen,names),(confirm,finalists)]:
         check(set(receipt["candidates"])==set(expected),"candidate receipt mismatch")

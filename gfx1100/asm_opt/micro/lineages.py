@@ -4,6 +4,7 @@ Family identifiers identify replay recipes and balance coverage only. Their
 spelling carries no intrinsic preference, even when estimates are tied.
 """
 
+from .feedback import absolute_priority
 from ..fair import round_robin as interleave
 
 
@@ -14,7 +15,7 @@ def parent_priority(history):
     compete on measured cycles, even when the current one is ineligible.
     """
     incumbent = next((r for r in reversed(history) if r.get("advance")), None)
-    return lambda row: (row is not incumbent, row["cycles"])
+    return lambda row: (row is not incumbent, absolute_priority(row))
 
 
 def displaced_incumbent(history):
@@ -134,7 +135,7 @@ def complementary_sibling(history, leader):
     return max(filter(eligible, history), key=lambda r: r["increment"], default=None)
 
 
-def exploration_peer(leader, rivals):
+def exploration_peer(leader, rivals, *, handoff=False):
     """Choose one secondary lane, without changing promotion or measurement.
 
     Compare the fastest eligible rival with peers using their common baseline
@@ -144,7 +145,10 @@ def exploration_peer(leader, rivals):
     from statistics import median
     from ..actions.continuation import coordinates
 
-    fastest = min(rivals, key=lambda r: r["cycles"])
+    fastest = min(rivals, key=absolute_priority)
+    if "_feedback" in fastest:
+        # A refreshed result no longer shares the original paired blocks.
+        return fastest
     ref = fastest.get("ratios") or []
     if fastest.get("round") is None or len(ref) < 2 or not leader.get("order"):
         return fastest
@@ -178,7 +182,7 @@ def exploration_peer(leader, rivals):
         return fastest
     for row in rivals:
         samples = row.get("ratios") or []
-        if (row is fastest or row.get("round") != fastest["round"]
+        if (row is fastest or "_feedback" in row or row.get("round") != fastest["round"]
                 or len(samples) != len(ref)):
             continue
         deltas = [a - b for a, b in zip(ref, samples, strict=True)]
@@ -188,4 +192,35 @@ def exploration_peer(leader, rivals):
         gap = distance(row)
         if gap is not None and gap > spread:
             best, spread = row, gap
+    # The incumbent and its closest sibling can consume both continuation
+    # lanes even when their paired times are indistinguishable. On a handoff
+    # only, allow an improving but independently derived branch to use the
+    # secondary lane. No promotion, larger quota or guessed PC projection.
+    def paired(row):
+        group = leader.get("confirm")
+        samples = row.get("confirm")
+        return (row.get("confirmed") and "_feedback" not in row
+                and row.get("round") == leader.get("round")
+                and group and samples and len(group) == len(samples) == len(ref)
+                and all(all(k in a and a[k] == b.get(k) for k in ("seed", "offset"))
+                        for a, b in zip(group, samples, strict=True)))
+
+    if (handoff and leader.get("advance") and leader.get("confirmed")
+            and "_feedback" not in leader and leader.get("parent") is not None
+            and best.get("parent") == leader["parent"] and paired(best)):
+        gaps = [a["p50"] - b["p50"]
+                for a, b in zip(leader["confirm"], best["confirm"], strict=True)]
+        middle = median(gaps)
+        if abs(middle) <= median(abs(x - middle) for x in gaps):
+            choices = []
+            for row in rivals:
+                if (row.get("parent") is None or row["parent"] == leader["parent"]
+                        or not (row.get("increment") or 0) > 0 or not row.get("gain", 0) > 0
+                        or not paired(row)):
+                    continue
+                gap = distance(row)
+                if gap is not None and gap > spread:
+                    choices.append((row["increment"], gap, row))
+            if choices:
+                return max(choices, key=lambda item: item[:2])[2]
     return best

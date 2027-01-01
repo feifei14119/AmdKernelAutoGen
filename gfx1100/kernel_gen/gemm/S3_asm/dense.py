@@ -12,6 +12,12 @@ from S3_asm.decode import (ROOT, LLVM, ROCM, MODE0, binary, protect, parse,
                            _entry, _advance, _macro, _bits, _run, _digest)
 
 SCHEDULES = ("column", "row", "batch")
+# Explicit additional trials only. Existing searches retain their original budget.
+PAIRED = ("stream", "refill")
+
+
+def _paired(t, schedule):
+    return t.ahead_b and schedule in ("batch", *PAIRED)
 
 
 def _divmod(src, q, r, d):
@@ -232,14 +238,25 @@ def _consume(t, schedule, slot, future):
                     d = t.acc+8*(i*t.cols+j)
                     yield f"{op} v[{d}:{d+7}], v[{b}:{b+7}], v[{a}:{a+7}], v[{d}:{d+7}]"
         return
-    if schedule == "batch" or t.ahead_b and schedule=="column":
+    # In a paired load stream the requests are A0, then (B0,B1) for
+    # each column. In the second step A1 follows every B1 request.
+    streamed = schedule in PAIRED
+    refill = schedule == "refill" and slot == 0
+    if refill:
+        loads = iter(_loads(t, "row", 0, "a"))
+    if schedule == "batch" or refill or t.ahead_b and schedule=="column":
         yield f"s_waitcnt vmcnt({future})"
-    row = schedule == "row"
+    row = schedule == "row" or streamed and (slot == 1 or refill)
     outer, inner = (t.rows,t.cols) if row else (t.cols,t.rows)
     for x in range(outer):
         # A and B form a single ordered B128 load stream. The trailing packs
         # belong to later outer fragments and (in the steady state) the next K.
-        if schedule != "batch" and (not t.ahead_b or row):
+        if streamed and not refill:
+            # Two packets per operand. B0 leaves the current B1 and all
+            # later pairs outstanding. A1 leaves only subsequent A rows.
+            pending = 2*(t.rows-1-x) if slot else 2+4*(t.cols-1-x)
+            yield f"s_waitcnt vmcnt({pending})"
+        elif not streamed and schedule != "batch" and (not t.ahead_b or row):
             yield f"s_waitcnt vmcnt({future+2*(outer-1-x)})"
         for y in range(inner):
             i,j = (x,y) if row else (y,x)
@@ -248,6 +265,12 @@ def _consume(t, schedule, slot, future):
                 a = _base(t,0)+8*i
                 b = _base(t,0)+8*(t.rows+slot*t.cols+j)
             yield f"{op} v[{d}:{d+7}], v[{b}:{b+7}], v[{a}:{a+7}], v[{d}:{d+7}]"
+
+        if refill:
+            # Last use of this A0 row is complete. Reuse only that row,
+            # leaving later rows live until their final matrix operation.
+            yield next(loads)
+            yield next(loads)
 
 
 def _wave_packets(t):
@@ -331,7 +354,7 @@ def _prime(t,schedule):
     elif _uses_ring(t):
         for slot in range(t.depth):
             yield from _loads(t,schedule,slot)
-    elif t.ahead_b and schedule=="batch":
+    elif _paired(t, schedule):
         yield from _load_pair(t)
     else:
         yield from _loads(t,schedule,0)
@@ -386,11 +409,15 @@ def _core(t, schedule):
             yield "s_branch .Lcore"
         yield ".Ldrain:"
         yield "drain_slots"
-    elif t.ahead_b and schedule=="batch":
+    elif _paired(t, schedule):
         yield ".Lcore:"
-        yield "consume_first"
-        yield from advance_k(4,32)
-        yield "load_a"
+        if schedule == "refill":
+            yield from advance_k(4,32)
+            yield "consume_first"
+        else:
+            yield "consume_first"
+            yield from advance_k(4,32)
+            yield "load_a"
         yield "drain_second"
         if steps>2:
             yield "s_sub_u32 s20, s20, 1"
@@ -510,7 +537,7 @@ def _publish(t):
 def render(plan, schedule):
     """Emit readable macros and their exact expansion with full hardware checks."""
     plan.validate()
-    if schedule not in SCHEDULES:
+    if schedule not in SCHEDULES and not (schedule in PAIRED and plan.ahead_b):
         raise ValueError("unknown WMMA schedule")
     t, name, vgprs = plan, plan.symbol + guard.SUFFIX, plan.vgprs
     prime = ["address_vectors", "load_first"]
@@ -520,7 +547,7 @@ def render(plan, schedule):
     second = ""
     if t.ahead_b:
         # Only the two B128 packets for the last B1 fragment follow the last B0.
-        future=2 if schedule=="batch" else 2*t.cols
+        future=2 if _paired(t, schedule) else 2*t.cols
     if _uses_ring(t):
         second = _macro("drain_slots", _deep_cycle(t,schedule,False))
     if t.depth == 2 and not t.rrr:
@@ -655,6 +682,8 @@ def generate(problem, output, count=4, schedules=SCHEDULES):
         record("hip", _compile(directory, plan, "hip", hip_source(plan)))
         seen = set()
         for schedule in schedules:
+            if schedule in PAIRED and not plan.ahead_b and any(s in SCHEDULES for s in schedules):
+                continue
             structured, flat = render(plan, schedule)
             # Distinct schedules may collapse for a single fragment.
             if flat in seen:
@@ -677,7 +706,7 @@ def main():
     parser.add_argument("--output", choices=("fp32", "fp16", "bf16"), default="fp32")
     parser.add_argument("--layout", choices=("rcr","rrr"), default="rcr")
     parser.add_argument("--count", type=int, default=4)
-    parser.add_argument("--schedules", nargs="+", choices=SCHEDULES, default=SCHEDULES)
+    parser.add_argument("--schedules", nargs="+", choices=(*SCHEDULES, *PAIRED), default=SCHEDULES)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     m, n, k = args.mnk

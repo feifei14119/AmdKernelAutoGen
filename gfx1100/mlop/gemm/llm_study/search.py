@@ -13,6 +13,7 @@ from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3] / "kernel_gen/gemm"
+FINALIST_LIMIT = 4
 
 
 def inspect(directory):
@@ -101,7 +102,7 @@ def rejection(p, entries, directory):
         raise ValueError("expected one failed panel without timing output")
     choices = entries
     if label=="confirm":
-        choices = _rank(p, entries, directory/"screen", 8)[:4][::-1]
+        choices = _rank(p, entries, directory/"screen", 8)[:FINALIST_LIMIT][::-1]
     f = _read(target/"failure.json")
     _identities(p, choices, f)
     lines = f["stderr"].splitlines()
@@ -166,7 +167,7 @@ def search(directory, out, resume_guard=False):
         if not resume_guard:
             try:
                 ranked = panel("screen", entries, 8)
-                best = panel("confirm", ranked[:4][::-1], 24)[0]
+                best = panel("confirm", ranked[:FINALIST_LIMIT][::-1], 24)[0]
                 break
             except subprocess.CalledProcessError as e:
                 if e.returncode!=1:

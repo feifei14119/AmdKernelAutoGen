@@ -19,6 +19,7 @@ def test_row_translation(waves, chunks, multiple):
     r = SimpleNamespace(
         layout=dict(global_periods={"B": step * multiple}),
         threads=T,
+        permute_copy=False,
         chunks=chunks,
         packs={"B": packs},
         rows={"B": rows},
@@ -44,3 +45,22 @@ def test_row_translation(waves, chunks, multiple):
     r.layout["global_periods"]["B"] = 0
     with pytest.raises(ValueError):
         Product.global_address(r, "B", 1)
+
+
+def test_global_copy_preserves_whole_n16_groups():
+    # Each pack advances by eight complete rows. A can translate by one
+    # pack, but globally permuted B must advance by two to preserve N16.
+    periods = {"A": 1, "B": 1}
+    r = SimpleNamespace(
+        layout=dict(global_periods=periods),
+        threads=128,
+        chunks=16,
+        packs={"A": 4, "B": 4},
+        rows={"A": 32, "B": 32},
+        permute_copy=True,
+    )
+    assert Product.global_address(r, "A", 1) == (0, 8)
+    with pytest.raises(ValueError, match="N16 global translation splits"):
+        Product.global_address(r, "B", 1)
+    periods["B"] = 2
+    assert Product.global_address(r, "B", 3) == (1, 16)

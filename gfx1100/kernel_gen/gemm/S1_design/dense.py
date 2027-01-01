@@ -187,6 +187,7 @@ def _rotation_portfolio(ranked):
             yield t
 
     lead = ranked[:2]
+    split = []
     if all(map(covers, lead)):
         # Always compare rotated and linear traversal of the leading tiles.
         # Also test N-split partitions sharing a B panel across all M tiles.
@@ -203,7 +204,9 @@ def _rotation_portfolio(ranked):
         choice = sorted(full, key=lambda t: -(t.rows*t.cols)/(t.rows+t.cols))[:1]
         front = [*ranked[:4], *paired(choice), *rotations(choice, (line,)), *paired(lead)]
     offsets = (line, line//2, 4*line, 8*line)
-    return list(dict.fromkeys([*front, *rotations(lead, offsets), *ranked,
+    # Give N-split controls the same rotation sweep as the leading tiles,
+    # before expanding unrelated shapes. Keep existing lead probes first.
+    return list(dict.fromkeys([*front, *rotations(lead, offsets), *rotations(split, offsets), *ranked,
                               *rotations(ranked, (2*line, *offsets))]))
 
 

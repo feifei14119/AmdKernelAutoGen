@@ -10,6 +10,7 @@ SHORT_AUTO = "rotating-dual-clock-auto5-v3"
 AUTO = "rotating-dual-clock-auto5-v4"
 AUTO_MODES = (SHORT_AUTO, AUTO)
 # Search is versioned separately: independent panel protocol stays unchanged.
+FEEDBACK = "paired-feedback/1"
 SHORT_SEARCH = "auto5-search-short-v1"
 SETTLED_SEARCH = "auto5-search-settled-v1"
 
@@ -36,6 +37,10 @@ def verify_cadence(point, mode):
 
 def verify_search(rec, cfg):
     """Reject a cadence change even in a non-promoted or screened-out row."""
+    if "feedback_protocol" in cfg:
+        require(cfg["feedback_protocol"] == FEEDBACK and cfg.get("search_protocol") == SHORT_SEARCH,
+                "unknown feedback protocol")
+        require(all("_feedback" not in row for row in rec["rows"]), "unexpected feedback override")
     if "search_protocol" not in cfg:
         return  # historical searches have no explicit search protocol
     require((cfg["search_protocol"], cfg["protocol"]) in ((SHORT_SEARCH, SHORT_AUTO), (SETTLED_SEARCH, AUTO)),
@@ -175,3 +180,25 @@ def comparable_finals(finals, band=None):
 
 def best_of(finals, band=None):
     return max(comparable_finals(finals, band), key=lambda x: x["rate"])
+
+
+def feedback_task(cfg, records, task):
+    symbol, history, rnd, n, fast = task
+    if not history or "feedback_protocol" not in cfg:
+        return task
+    states = [r for r in records if r["symbol"] == symbol and r["round"] < rnd]
+    return symbol, _view(cfg, states, history), rnd, n, fast
+
+
+def final_history(cfg, records, symbol):
+    states = [r for r in records if r["symbol"] == symbol]
+    return _view(cfg, states, [x for r in states for x in r["rows"]])
+
+
+def _view(cfg, states, history):
+    """Project ranking evidence only. Never overwrite a trial or its promotion."""
+    if "feedback_protocol" not in cfg or not states:
+        return history
+    require(cfg["feedback_protocol"] == FEEDBACK, "unknown feedback protocol")
+    from asm_opt.micro.feedback import ranking_view
+    return ranking_view(states, history, comparable)

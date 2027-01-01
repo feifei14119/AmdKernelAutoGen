@@ -214,3 +214,9 @@ GEMM_TEST_VERIFIED="$BASE" GEMM_TEST_TIMEOUT=3600 python3 -B -m pytest -q test/t
 ## 历史兼容说明
 
 旧整核工作区通过 [engine.py](../engine.py)、[audit.py](../audit.py)、[replay.py](../replay.py) 和 [selection.py](../selection.py) 解释。其四父项、固定模板、整核 HIP event、K 拟合、L1/L2 和 selected 分版仅用于对应交付。原有数据、审批标准及重建要求见[历史验收记录](../VALIDATION.md)。禁止将旧成绩与主循环双时钟结果合并排名或借用旧输入补齐新证据。
+
+### 跨轮反馈
+
+新 AUTO 记录用 `feedback_protocol=paired-feedback/1` 标识排序规则。仅在本设计同一已晋升候选的原确认块和后续在任复测块各自稳定、工况不再可比且复测与最近在任确认可比时启用。沿用 `workpoint.comparable`，不指定目标频率。父项、探索伙伴、切点和多样性提名中的绝对周期排序优先使用可比证据。旧工况候选有可比复测时，使用最近一次在任确认中位数，基准也可比时按同块配对比值更新相对排序。没有可比复测的候选保留相对探索机会。此视图不更改原始记录、晋升、实测预算和最终判定。
+
+串行生成、预取和回放仅消费该设计当时已完成的轮次。旧归档缺少此字段时使用原规则。测量协议与反馈版本独立，修改反馈不能证明跨工作点的性能等效。

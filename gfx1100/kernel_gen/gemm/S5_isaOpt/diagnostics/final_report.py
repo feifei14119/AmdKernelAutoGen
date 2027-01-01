@@ -223,6 +223,8 @@ def make(archive, plan, out, batch):
     checkpoint = archive / "evidence/checkpoint.json"
     lock = read(checkpoint)["context"].get("clock_lock") if checkpoint.exists() else None
     from S5_isaOpt.workpoint import AUTO, SHORT_AUTO
+    if "feedback_protocol" in summary:
+        result["feedback_protocol"] = summary["feedback_protocol"]
     if "search_protocol" in summary:
         result["search_protocol"] = summary["search_protocol"]
     if row.get("protocol") == AUTO:
@@ -305,6 +307,7 @@ def verify_result(folder, raw):
         require(ctx.get("clock_lock") == summary.get("clock_lock"), "clock target drift")
         require(
             original.get("search_protocol") == summary.get("search_protocol")
+            and original.get("feedback_protocol") == summary.get("feedback_protocol")
             and original.get("writeback") == summary.get("writeback")
             and original["winner"] == summary["winner"]
             and sha(archive / "recommended.s") == sha(folder / "recommended.s"),

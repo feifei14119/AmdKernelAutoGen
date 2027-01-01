@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEMM · Coreloop 实验报告</title>
+<style>:root{--ink:#162e3b;--muted:#556c79;--edge:#d7e1e6;--teal:#006d60;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:var(--ink);font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102c3a;color:white}
+.wrap{max-width:1480px;margin:auto;padding:0 clamp(16px,4vw,58px)}
+.head,.row,.hardware,nav{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.head,.row{justify-content:space-between}.head{padding:24px 0}
+h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-.5px}h2{font-size:18px}
+small,.note{color:var(--muted);font-size:13px}
+header small{color:#afcad5;font:13px var(--mono)}
+nav{gap:clamp(14px,4vw,44px)}
+nav a{color:#b8d3dd;text-decoration:none;padding:10px 0;border-bottom:4px solid transparent;font-weight:650}
+nav a[aria-current=page]{color:white;border-color:#61dfc2}
+main{padding-bottom:40px}
+.hardware{padding:18px 0;color:var(--muted);font-size:14px}.hardware b{color:var(--ink)}
+section,.panel{background:white;border:1px solid var(--edge);border-radius:12px;padding:20px;margin-bottom:16px;min-width:0}
+.panel{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.panel[hidden]{display:none}
+select{flex:1;min-width:0;max-width:100%;padding:10px;border:1px solid #a5bac4;border-radius:6px;background:white;color:var(--ink);font:inherit}
+.grid,.cells{display:grid;gap:16px;grid-template-columns:1.5fr 1fr}
+.cells{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin:18px 0 8px}
+.cell b{display:block;font-size:clamp(17px,1.5vw,24px);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.hero{background:#0e514f;color:white;border:none}
+.hero .cells{grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #ffffff30;padding-top:12px;margin:12px 0}.hero small,.hero .note{color:#c2e4de}.hero .cell b{font-size:clamp(21px,2.2vw,32px)}
+.meter{margin-top:14px}.bar{height:7px;background:#e7edef;border-radius:6px;margin-top:4px;overflow:hidden}
+.bar i{display:block;background:#119882;height:100%}
+a{color:var(--teal);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+.file{padding:14px 0;border-bottom:1px solid var(--edge)}.file:last-child{border:none;padding-bottom:0}
+code{display:block;overflow-wrap:anywhere;font:13px/1.6 var(--mono);color:var(--muted);margin-top:5px;user-select:all}
+iframe{display:block;width:100%;height:clamp(600px,82vh,1050px);border:1px solid var(--edge);border-radius:8px;margin-top:16px}
+@media(max-width:850px){.grid{display:block}.cells{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .cells{grid-template-columns:repeat(2,minmax(0,1fr))}section,.panel{padding:15px}.panel{display:block}select{width:100%;margin-top:8px}.hardware{gap:6px 15px}nav{font-size:14px}}
+.comparison table{width:100%;border-collapse:collapse;text-align:right;margin:10px 0 12px}
+.comparison :is(td,th){padding:10px 4px;border-bottom:1px solid var(--edge)}
+.comparison th:first-child{text-align:left}
+.comparison thead{font-size:13px;color:var(--muted)}
+.comparison tbody tr:first-child{color:var(--teal);background:#eff9f6}
+.comparison .note{overflow-wrap:anywhere}
+</style></head>
+<body><header><div class="wrap"><div class="head"><h1>GEMM <span style="font-weight:400">/ Coreloop 实验报告</span></h1><small id="batch"></small></div>
+<nav><a href="#design">01　Design</a><a href="#result">02　result</a><a href="#bench">03　bench</a></nav>
+</div></header>
+<div class="wrap"><div class="hardware" id="hw"></div>
+<div class="panel" id="panel"><label for="pick" id="label"></label><select id="pick"></select></div>
+<main id="content"></main></div>
+<script id="data" type="application/json">{"external": {"error": "本批次缺少可核验的外部对照记录。需要完整 32×32 输出块，FP16 RCR 输入、FP32 输出。"}, "comparison": {"error": "本批次尚未执行 S6_bench.pytorch.measure_pair 配对测量。"}, "dispatch": {"ns": 24281.0, "rate": 15.546615048803591, "bandwidth": 141.02615213541452, "peak_bw": 959.232}, "writeback": {"tested": 4, "generated": 16, "pruned": 12, "provisional": "store2", "selected": "store2", "seconds": 14.112329830066301, "changed": true, "serial_cycles": 8062.0, "selected_cycles": 3677.75}, "host": true, "prescheduled": "baseline/prescheduled.s", "assembly": "fp16gemm_1152_512_320/gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto.s", "bundle": "fp16gemm_1152_512_320/", "batch": "1798792653130333057", "card": "Radeon RX 7900 XTX / Navi31 / gfx1100", "peak": 121.995264, "wgp": 48, "clock": 2482, "output": "fp32", "limits": [106, 256, 65536], "search_seconds": 1777.5675299986033, "candidates": [{"symbol": "s_63ce55ad9f76f02c", "kernel": "gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto_63ce55ad9f76f02c", "rate": 121.995264, "problem": [1152, 512, 320], "layout": "rcr", "dtype": "fp16", "wave": [48, 64], "tg": [192, 64], "wave_grid": [4, 1], "waves": 4, "groups": [1], "k": 16, "rounds": 20, "prefetch": 6, "step": 1, "packed": "", "panel": 16, "pair": null, "distance": null, "output_path": "LDS 转排", "store_bits": 128, "pair_status": null, "staged": "B", "depths": {"A": [4, 4, 4], "B": [1, 1, 1, 1]}, "buffers": 2, "estimates": [255, 8192], "compiled": [48, 255, 8192], "measured": {"cycles": 7899.0, "rate": 118.61294183061146, "outer_ns": 7160.0, "eligible": true, "effective_mhz": 1112.4293785310736}}, {"symbol": "s_94578b6d77da626e", "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_16K_2buff_auto_94578b6d77da626e", "rate": 121.995264, "problem": [384, 1536, 320], "layout": "rcr", "dtype": "fp16", "wave": [64, 48], "tg": [64, 192], "wave_grid": [1, 4], "waves": 4, "groups": [1], "k": 16, "rounds": 20, "prefetch": 6, "step": 1, "packed": "", "panel": 16, "pair": null, "distance": null, "output_path": "LDS 转排", "store_bits": 128, "pair_status": null, "staged": "A", "depths": {"A": [1, 1, 1, 1], "B": [4, 4, 4]}, "buffers": 2, "estimates": [255, 8192], "compiled": [48, 255, 8192], "measured": {"cycles": 7915.0, "rate": 118.37316835375869, "outer_ns": 7120.0, "eligible": true, "effective_mhz": 1109.4101123595506}}, {"symbol": "s_e0ed94f3cf1a93ea", "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_16K_2buff_auto_e0ed94f3cf1a93ea", "rate": 121.995264, "problem": [384, 1536, 320], "layout": "rcr", "dtype": "fp16", "wave": [64, 48], "tg": [64, 192], "wave_grid": [1, 4], "waves": 4, "groups": [1], "k": 16, "rounds": 20, "prefetch": 5, "step": 1, "packed": "", "panel": 16, "pair": null, "distance": null, "output_path": "LDS 转排", "store_bits": 128, "pair_status": null, "staged": "A", "depths": {"A": [1, 1, 1, 1], "B": [4, 4, 4]}, "buffers": 2, "estimates": [247, 8192], "compiled": [48, 247, 8192], "measured": {"cycles": 8199.0, "rate": 114.27291468715697, "outer_ns": 7320.0, "eligible": true, "effective_mhz": 1117.1789617486338}}, {"symbol": "s_e5f1b64db5c216d1", "kernel": "gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_1buff_auto_e5f1b64db5c216d1", "rate": 121.995264, "problem": [1152, 512, 320], "layout": "rcr", "dtype": "fp16", "wave": [48, 64], "tg": [192, 64], "wave_grid": [4, 1], "waves": 4, "groups": [1], "k": 16, "rounds": 20, "prefetch": 5, "step": 1, "packed": "", "panel": 16, "pair": null, "distance": null, "output_path": "LDS 转排", "store_bits": 128, "pair_status": null, "staged": "B", "depths": {"A": [4, 4, 4], "B": [1, 1, 1, 1]}, "buffers": 1, "estimates": [247, 8192], "compiled": [48, 247, 8192], "measured": {"cycles": 10092.25, "rate": 92.83595110307415, "outer_ns": 8920.0, "eligible": true, "effective_mhz": 1132.9545454545455}}, {"symbol": "s_49a32dce941c23a8", "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_32K_2buff_auto_49a32dce941c23a8", "rate": 121.995264, "problem": [384, 1536, 640], "layout": "rcr", "dtype": "fp16", "wave": [64, 48], "tg": [64, 192], "wave_grid": [1, 4], "waves": 4, "groups": [1], "k": 32, "rounds": 20, "prefetch": 3, "step": 1, "packed": "", "panel": 32, "pair": null, "distance": null, "output_path": "LDS 转排", "store_bits": 128, "pair_status": null, "staged": "A", "depths": {"A": [1, 1, 1, 1], "B": [4, 4, 4]}, "buffers": 2, "estimates": [250, 8192], "compiled": [48, 250, 8192], "measured": {"cycles": 18884.25, "rate": 99.2280474490647, "outer_ns": 16360.0, "eligible": true, "effective_mhz": 1154.7276608949212}}, {"symbol": "s_77a249c00fa47879", "kernel": "gemm_fp16_1tg_4wv_48Mx4_64Nx1_32K_2buff_auto_77a249c00fa47879", "rate": 121.995264, "problem": [1152, 512, 640], "layout": "rcr", "dtype": "fp16", "wave": [48, 64], "tg": [192, 64], "wave_grid": [4, 1], "waves": 4, "groups": [1], "k": 32, "rounds": 20, "prefetch": 3, "step": 1, "packed": "", "panel": 32, "pair": null, "distance": null, "output_path": "LDS 转排", "store_bits": 128, "pair_status": null, "staged": "B", "depths": {"A": [4, 4, 4], "B": [1, 1, 1, 1]}, "buffers": 2, "estimates": [250, 8192], "compiled": [48, 250, 8192], "measured": {"cycles": 20038.0, "rate": 93.51468485078351, "outer_ns": 17360.0, "eligible": true, "effective_mhz": 1156.2643845982295}}, {"symbol": "s_1231d2435bdb19be", "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_32K_2buff_auto_1231d2435bdb19be", "rate": 121.995264, "problem": [384, 1536, 640], "layout": "rcr", "dtype": "fp16", "wave": [64, 48], "tg": [64, 192], "wave_grid": [1, 4], "waves": 4, "groups": [1], "k": 32, "rounds": 20, "prefetch": 3, "step": 1, "packed": "", "panel": 32, "pair": null, "distance": null, "output_path": "LDS 转排", "store_bits": 128, "pair_status": null, "staged": "A", "depths": {"A": [1, 1, 1, 1], "B": [4, 4, 4]}, "buffers": 2, "estimates": [242, 8192], "compiled": [48, 242, 8192], "measured": {"cycles": 18120.75, "rate": 103.40892374984479, "outer_ns": 15840.0, "eligible": true, "effective_mhz": 1147.1941993671269}}, {"symbol": "s_40a2a591dc9766b4", "kernel": "gemm_fp16_1tg_4wv_48Mx4_64Nx1_32K_2buff_auto_40a2a591dc9766b4", "rate": 121.995264, "problem": [1152, 512, 640], "layout": "rcr", "dtype": "fp16", "wave": [48, 64], "tg": [192, 64], "wave_grid": [4, 1], "waves": 4, "groups": [1], "k": 32, "rounds": 20, "prefetch": 3, "step": 1, "packed": "", "panel": 32, "pair": null, "distance": null, "output_path": "LDS 转排", "store_bits": 128, "pair_status": null, "staged": "B", "depths": {"A": [4, 4, 4], "B": [1, 1, 1, 1]}, "buffers": 2, "estimates": [242, 8192], "compiled": [48, 242, 8192], "measured": {"cycles": 19319.25, "rate": 96.99378883962886, "outer_ns": 16800.0, "eligible": true, "effective_mhz": 1148.4554114516318}}], "tested": 1646, "band": false, "winner": {"symbol": "s_63ce55ad9f76f02c", "stage": "isa_opt", "cycles": 7899.0, "rate": 118.61294183061146, "design_percent": 97.22749715153815}, "registers": [48, 255, 8192], "pct": 97.22749715153817, "ideal": 7680.0}</script>
+<script>function resultSummary(){
+ const duration=x=>x==null?'—':Math.floor(x/60)+' 分 '+(x%60).toFixed(1)+' 秒';
+ const s=D.writeback;
+ const graph=s?.generated==null?'':'生成 '+fmt(s.generated)+' 个排布，gpu_sim 剪枝 '+fmt(s.pruned)+' 个，';
+ const cycles=s?.serial_cycles==null?'':'写回窗口中位数从 '+fmt(s.serial_cycles)+' 到 '+fmt(s.selected_cycles)+' SCLK。';
+ const verdict=s?.changed?'采用优化写回。':s?.provisional&&s.provisional!=='serial'?'整核复核未通过，保留原写回。':'保留原写回。';
+ const output=s?'冻结主循环后，写回阶段'+graph+'真机测试 '+fmt(s.tested)+' 个，用时 '+duration(s.seconds)+'。'+cycles+verdict:'';
+ const k=D.dispatch, pct=(v,peak)=>v==null||!peak?'—':(100*v/peak).toFixed(3)+'%';
+ return `<section class="hero"><h2>${W.stage==='asm'?'基准胜出 · 回退至 ASM':'胜出方案'} · ${escape(W.symbol)}</h2>
+ ${cells([['Coreloop · WMMA 等效占比',D.pct.toFixed(3)+'%'],['Coreloop · TFLOPS',W.rate.toFixed(3)],['占硬件算力峰值',pct(W.rate,D.peak)],['设计达成率',W.design_percent.toFixed(3)+'%']])}
+ ${cells([['整体 Kernel · 执行时间',k?fmt(k.ns/1000)+' μs':'—'],['整体 Kernel · TFLOPS',k?fmt(k.rate):'—'],['占硬件算力峰值',pct(k?.rate,D.peak)]])}
+ ${cells([['有效数据带宽 · GB/s',k?fmt(k.bandwidth):'—'],['占硬件带宽峰值',pct(k?.bandwidth,k?.peak_bw)]])}
+ ${cells([['真机搜索个数',fmt(D.tested)],['搜索时间',duration(D.search_seconds)]])}
+ <p class="note">WMMA 等效占比按理想 ${fmt(D.ideal)} / 实测 ${fmt(W.cycles)} SCLK 计算。主循环吞吐按标称频率折算。<br>
+ ${k?`整核取独立确认的 HIP Event 派发中位数，含插桩及事件开销。有效带宽按 A、B 各读一次、C 写一次折算，非实测 DRAM 流量。带宽峰值 ${fmt(k.peak_bw)} GB/s。`:'缺少整核派发计时，未用主循环外窗推算。'}
+ 上方搜索个数与时间仅计主循环，时间不含预排布与独立确认。<br>${output}</p></section>`;
+}
+
+function deliveryLinks(c){
+ const src='baseline/'+c.kernel;
+ return `<section><h2>最终交付</h2>
+ ${file('HIP Kernel',src+'.hip')}${file('ASM Kernel',src+'.s')}${file('Flat ASM Kernel',src+'.flat.s')}
+ ${D.prescheduled?file('预排布后的 Flat ASM Kernel',D.prescheduled):'<p>无独立预排布源码</p>'}
+ ${file('最终 ASM Kernel',D.assembly)}${D.host?file('Host · 源码、最终 ASM 与一键运行脚本',D.bundle):'<p>缺少 Host 启动参数</p>'}
+ ${file('最终 ASM Kernel 的 TTrace 目录','ttrace/')}</section>`;
+}
+
+function comparison(c){
+ const t=D.comparison;
+ const header='<section class="comparison"><div class="row"><h2>整核对比 · 最终 ASM 与 PyTorch</h2><small>'+mn(c.problem)+' · '+escape(c.layout.toUpperCase())+'</small></div>';
+ if(t.error) return header+'<p class="note">'+escape(t.error)+'</p></section>';
+ const row=(label,m)=>'<tr><th scope="row">'+label+'</th><td>'+fmt(m.ns/1000)+' μs</td><td>'+fmt(m.bandwidth)+' GB/s</td></tr>';
+ return header+`<table><thead><tr><th>实现</th><th>整核时间</th><th>有效带宽</th></tr></thead><tbody>
+ ${row('最终 ASM',t.asm)}${row('PyTorch',t.torch)}</tbody></table>
+ <p class="note">独立配对实测，使用未插桩的最终 ASM，与 result 页插桩确认的时间口径不同。两侧均用 HIP Event 测量完整 HIP Graph 输入环，取每次 GEMM 均摊时间的跨批中位数。带宽按相同逻辑字节数折算。<br>
+ ${escape(t.device)} · PyTorch ${escape(t.torch_version)} · HIP ${escape(t.hip_version)} · LD ${escape(t.ld.join(' / '))} · 数值校验通过${c.packed?' · ASM 预洗牌不计时，PyTorch 使用原布局':''}<br>
+ AUTO 自动调频可能影响结果。每批等待 5 ms，预热 ${fmt(t.warm)} 次，每环 ${fmt(t.ring)} 组输入，交错测量各 ${t.asm.samples.length} 批。不计输入准备、输出分配和图捕获。</p></section>`;
+}
+
+function externalComparison(){
+ const t=D.external;
+ const header='<section class="comparison"><div class="row"><h2>外部 GEMM 对照 · llama.cpp、Ollama 与 rocWMMA</h2></div>';
+ if(t.error) return header+'<p class="note">'+escape(t.error)+'</p></section>';
+ const v=t.versions;
+ const labels=['最终 ASM','llama.cpp / Ollama · hipBLAS GemmEx 调用复现','rocWMMA · 自编 16×16×16 示例核'];
+ const rows=t.arms.map((a,i)=>`<tr><th scope="row">${labels[i]}</th><td>${fmt(a.us)} μs</td><td>${fmt(a.bandwidth)} GB/s</td></tr>`).join('');
+ return header+`<table><thead><tr><th>实现</th><th>整核时间</th><th>有效带宽</th></tr></thead><tbody>${rows}</tbody></table>
+ <p class="note">此组单独测量，请使用本表的最终 ASM 作对照。复现两个框架共用的单批次 hipBLAS 调用，未运行框架调度或模型。rocWMMA 使用 32×32 线程组输出块。<br>
+ ${escape(v.device)} · ${t.ring} 组输入，预热 ${t.warm} 次，HIP Graph 与 HIP Event 交错测量 12 轮，取每次 GEMM 耗时中位数。首尾输出数值校验通过。有效带宽按 A、B、C 逻辑字节数计算。<br>
+ llama.cpp ${escape(v['llama.cpp'])} · Ollama ${escape(v.ollama)}（指定 llama.cpp ${escape(v.pin)}） · rocWMMA ${escape(v.rocWMMA)}</p></section>`;
+}
+
+const $=id=>document.getElementById(id), D=JSON.parse($('data').textContent), W=D.winner;
+const base=location.protocol==='file:'?decodeURIComponent(new URL('.',location.href).pathname):'';
+const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const mn=a=>a.join(' × '), fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
+const cells=rows=>'<div class="cells">'+rows.map(([label,v])=>`<div class="cell"><small>${label}</small><b>${v}</b></div>`).join('')+'</div>';
+const file=(label,path)=>`<div class="file"><a target="_blank" rel="noopener" href="${path}">${label} ↗</a><code>${escape(base+path)}</code></div>`;
+$('batch').textContent='ONLINE  /  '+D.batch;
+$('hw').innerHTML=`<b>${escape(D.card)}</b><span>${D.wgp} WGP</span><span>硬件峰值 <b>${fmt(D.peak)} TFLOPS</b> @ ${D.clock} MHz</span>`;
+$('label').textContent=`已验证设计 · ${D.candidates.length} 个，波数组 ${[...new Set(D.candidates.map(x=>x.waves))].sort((a,b)=>a-b).join(" / ")}，矩阵预洗牌 ${D.candidates.filter(x=>x.packed).length} 个，LDS 配对 ${D.candidates.filter(x=>x.pair).length} 个`;
+D.candidates.forEach((c,i)=>{
+ const label=`${i+1}　${c.waves} wave · ${c.packed||"原布局"} · TG ${mn(c.tg)} · K ${c.k} · ${c.buffers} 层 LDS · ${c.symbol.slice(2)}${c.symbol===W.symbol?'　★ 胜出':''}`;
+ $('pick').add(new Option(label,i,false,c.symbol===W.symbol));
+});
+function render(){
+ const page=location.hash==='#bench'?'bench':['#result','#isa_opt','#asm','#preschedule'].includes(location.hash)?'result':'design';
+ document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'));
+ const final=page!=='design', c=final?D.candidates.find(c=>c.symbol===W.symbol):D.candidates[$('pick').selectedIndex];
+ $('panel').hidden=final;
+ if(page==='bench'){ $('content').innerHTML=comparison(c)+externalComparison(); return; }
+ const graph='assets/'+c.symbol+'/pipeline.html';
+ const why={no_lds:'全局直读',odd_waves:'wave 数为奇数',no_even_axis:'共享侧片段数为奇数',no_operand_layout:'缺少布局标定',VGPR:'地址寄存器不足'};
+ const pair=c.pair?escape(c.pair)+' 侧奇偶 wave 交换相邻片段':'未启用'+(c.pair_status?' · '+escape(why[c.pair_status]||c.pair_status):'');
+ const layout=c.packed?escape(c.packed)+' 预洗牌 · [K/'+c.panel+', 行或列, '+c.panel+']，计时不含打包':'原始 '+escape(c.layout.toUpperCase());
+ const m=c.measured;
+ const timing=m?`<p class="note">独立确认 · ${fmt(m.cycles)} SCLK · 标称 ${fmt(m.rate)} TFLOPS · 外窗 ${fmt(m.outer_ns)} ns · ${fmt(m.effective_mhz)} MHz<br>${m.eligible?(D.band?(c.in_band?'同频段入围':'稳定但不在共同频段'):'通过稳定性检查，跨设计排名另需同频段'):'未通过稳定性检查，不参与排名'}</p>`:'';
+ const supply=`<p class="note">输入 · ${layout}<br>LDS 配对 · ${pair}<br>ASM 指令预取 · ${c.distance?'前瞻 '+c.distance+' 行（每行 64 B）':'硬件默认'}<br>输出 · ${escape(c.output_path)} · ${c.store_bits} bit / lane</p>`;
+ const used=final?D.registers:c.compiled;
+ const bars=['SGPR / Wave','VGPR / Lane','LDS / TG'].map((name,i)=>{
+  const limit=D.limits[i], n=used[i], unit=i===2?' B':'';
+  return `<div class="meter"><div class="row"><b>${name}</b><small>已用 ${fmt(n)}${unit} · 剩余 ${fmt(limit-n)}${unit}</small></div><div class="bar"><i style="width:${100*n/limit}%"></i></div></div>`;
+ }).join('');
+ const pref=fmt(c.prefetch/c.step)+' 轮';
+ $('content').innerHTML=(final?resultSummary():'')+`<div class="grid"><section>
+ <div class="row"><h2>问题与任务划分</h2><small>${escape(c.dtype.toUpperCase())} · ${escape(c.layout.toUpperCase())} → ${escape(D.output.toUpperCase())}</small></div>
+ ${cells([['M',c.problem[0]],['N',c.problem[1]],['K',c.problem[2]],['TG / WGP',c.groups.join('–')],['Wave / TG',c.waves+' ('+mn(c.wave_grid)+')'],['K / Coreloop',c.k],['Wave · M × N',mn(c.wave)],['TG · M × N',mn(c.tg)],['Prefetch · 搬运提前量',pref]])}
+ <p class="note">共 ${c.rounds} 轮，每轮 ${c.step} 个 K 块，预取 ${c.prefetch} 块。${c.staged?escape(c.staged)+' 经 '+c.buffers+' 层 LDS。':'直接读入 VGPR。'}<br>A / B 片段深度 ${[c.depths.A,c.depths.B].map(x=>x.join(',')).join(' / ')}</p>${supply}${final?"":timing}</section>
+ <section><div class="row"><h2>资源使用</h2><small>${final?'最终 ISA 元数据':'Flat ASM 编译回执'}</small></div>
+ ${bars}<p class="note" style="margin-top:16px">按可寻址寄存器及单 TG 的 LDS 上限计算。设计估算使用 ${c.estimates[0]} VGPR、${fmt(c.estimates[1])} B LDS。</p></section></div>
+ ${final?deliveryLinks(c):`
+ <section><div class="row"><h2>Pipeline · 设计上界 ${fmt(c.rate)} TFLOPS</h2><a target="_blank" rel="noopener" href="${graph}">独立打开 ↗</a></div>
+ <iframe title="Pipeline 流水线" src="${graph}"></iframe></section>`} `;
+}
+$('pick').onchange=render;
+window.addEventListener('hashchange',render);
+render();
+</script></body></html>

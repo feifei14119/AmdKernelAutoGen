@@ -12,7 +12,7 @@ from typing import Callable, Iterable
 from time import monotonic
 
 from .core import require
-from .micro.feedback import allocate, finalists, panel_size, quality
+from .micro.feedback import absolute_priority, allocate, finalists, panel_size, quality
 from .micro.screening import trusted
 
 
@@ -415,7 +415,7 @@ def nominees(hist, cfg):
     # An unusually slow paired baseline can distort gain across rounds.
     # Independent panels decide between relative, absolute and incumbent leaders.
     latest = next((x for x in reversed(pool) if x.get("advance")), None)
-    picks = [ranked[0], min(pool, key=lambda x: x["cycles"]), latest, *ranked]
+    picks = [ranked[0], min(pool, key=absolute_priority), latest, *ranked]
     distinct = {x["id"]: x for x in picks if x is not None}
     return reference + list(distinct.values())[:cfg["top"]]
 

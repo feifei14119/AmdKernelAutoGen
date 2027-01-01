@@ -106,6 +106,7 @@ def audit(root, raw=False):
             replay(log, ctx["clock_lock"])
     cfg = ctx["config"]
     require(summary.get("search_protocol") == cfg.get("search_protocol"), "search protocol drift")
+    require(summary.get("feedback_protocol") == cfg.get("feedback_protocol"), "feedback protocol drift")
     require(summary.get("dep_mode") == ctx.get("dep_mode") in (None, 2), "scheduling mode mismatch")
     require(
         summary["objective"] == "core_sclk"
@@ -163,7 +164,7 @@ def audit(root, raw=False):
             ),
             "regression mismatch",
         )
-        hist = [x for r in states for x in r["rows"]]
+        hist = workpoint.final_history(cfg, states, s)
         waves = base.get("waves", 4)
         require(all(x.get("waves", 4) == waves for x in hist), "mixed clock geometries")
         rows = [base, base, *nominees(hist, cfg)]

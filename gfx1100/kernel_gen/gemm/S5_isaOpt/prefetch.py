@@ -297,7 +297,8 @@ def predict(cfg, keys, records, current, limit):
         task, _ = schedule(cfg, keys, projected, 0)
         if not task or task[2] != rnd:
             return
-        yield task
+        from .workpoint import feedback_task
+        yield feedback_task(cfg, records, task)
 
 
 class LaterRounds(FirstRound):
@@ -345,6 +346,8 @@ def audit(context, records):
             continue
         task, _ = schedule(cfg, keys, reviewed, 0)
         require(task and (task[0], task[2]) == (rec["symbol"], rnd), "prefetch order")
+        from .workpoint import feedback_task
+        task = feedback_task(cfg, reviewed, task)
         reviewed.append(rec)
         if not rnd and not cfg.get("prefetch_workers"):
             require("prefetch" not in stat, "unexpected first sweep prefetch")

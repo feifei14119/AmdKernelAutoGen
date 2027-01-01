@@ -9,6 +9,7 @@ from itertools import groupby
 from ..core import digest, require
 from ..isa import resource
 from .sync import FENCES
+from .feedback import absolute_priority
 
 
 def widths(size, threshold, focus=()):
@@ -133,7 +134,7 @@ def move(domain, t, w):
 def sweep(domain, history, threshold, limit, trace):
     """Bound attempts as well as scoring. Keep rejection and truncation distinct."""
     best = {}
-    for row in sorted(history, key=lambda r: r["cycles"]):
+    for row in sorted(history, key=absolute_priority):
         action = row.get("action", {})
         if "cut_group" in action:
             best.setdefault(action["cut_group"], action["width"])

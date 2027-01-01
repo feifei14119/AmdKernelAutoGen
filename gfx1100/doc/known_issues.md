@@ -54,3 +54,7 @@
 **现象**　同一几何的多种 ISA 排程耗时接近，整核仍明显落后。候选可能只覆盖极小与极大分块，或单份权重能放进缓存，但轮换地址间的访问量已超出缓存容量。
 
 **排查**　先看主循环发射、有效 lane、在途请求和全网格 wave 数，再比较中间分块、TG 遍历顺序、K 起点及预取深度。独立检查末尾写回和 LDS 复用。以同场原序对照和清单外尺寸验证收益。详见[网格与访问顺序](../kernel_gen/gemm/knowledge/grid.md)、[流水设计](../kernel_gen/gemm/knowledge/pipeline.md)及[实测限制](../mlop/gemm/llm_study/RESULTS.md)。
+
+### gfx1100 GEMM 复现限制
+
+AUTO 下同一 CO 接近外部门槛时可跨越门槛，候选槽位也会影响计时。未决的交叉测试无法证明等效。见[复现记录](../mlop/gemm/llm_study/reproduction/README.md)。

@@ -172,6 +172,34 @@ def tools():
     return digest([versions(), tool_hashes()])
 
 
+class _RegressionHost:
+    """One live device reference, independent of the CPU space cache."""
+
+    def __init__(self, workers, tmp, out, device):
+        self.active = workers.enter_context(ExitStack())
+        self.tmp, self.out, self.device = tmp, out, device
+        self.symbol = self.regression = None
+
+    def acquire(self, symbol, space):
+        if self.symbol == symbol:
+            return self.regression
+        # Closing the previous reference before creating the next prevents
+        # idle HIP contexts and their input allocations accumulating by round.
+        self.symbol = self.regression = None
+        self.active.close()
+        with ExitStack() as opening:
+            co = self.tmp / (space.base["id"] + ".co")
+            reg = Regression(opening, self.tmp, space.mapped, co, self.device)
+            receipt = self.out / (symbol + ".regression.json")
+            if receipt.exists():
+                require(read(receipt) == reg.receipt, "changed device or reference")
+            else:
+                save(receipt, reg.receipt)
+            self.active.enter_context(opening.pop_all())
+        self.symbol, self.regression = symbol, reg
+        return reg
+
+
 def run(plan, out, preset, device=0, overrides=None):
     from clock_control.lease import current, guarded
     if current() is None and not workpoint.auto_requested():
@@ -194,6 +222,7 @@ def run(plan, out, preset, device=0, overrides=None):
     if current() is None:
         cfg["protocol"] = workpoint.SHORT_AUTO
         cfg["search_protocol"] = workpoint.SHORT_SEARCH
+        cfg["feedback_protocol"] = workpoint.FEEDBACK
         selected = set(keys)
         if len({c["frozen_ir"]["waves_per_tg"] for c in data["candidates"] if c["symbol"] in selected}) > 1:
             cfg["clock_band"] = workpoint.MIXED_BAND
@@ -254,26 +283,18 @@ def run(plan, out, preset, device=0, overrides=None):
         executor = stack.enter_context(ThreadPoolExecutor(max_workers=cfg["workers"]))
         model = load()
         spaces = {}
+        reference = _RegressionHost(workers, tmp, out, device)
 
         def ready(s):
             if s not in spaces:
-                # Keep VM contexts bounded. Re-open evicted references with the
-                # same full CPU checks and recorded device identity.
+                # Keep the existing CPU cache and its eviction order.
                 if len(spaces) >= 3:
-                    _, old = spaces.pop(next(iter(spaces)))
-                    old[2].worker.close()
+                    spaces.pop(next(iter(spaces)))
                 sp = Space(plan, data, folders[s], s, model, cfg)
-                original = sp.build(tmp, sp.base)
-                reg = Regression(
-                    workers, tmp, sp.mapped, tmp / (sp.base["id"] + ".co"), device
-                )
-                spaces[s] = (sp, (tmp, worker, reg, original, executor))
-                receipt = out / (s + ".regression.json")
-                if receipt.exists():
-                    require(read(receipt) == reg.receipt, "changed device or reference")
-                else:
-                    save(receipt, reg.receipt)
-            return spaces[s]
+                spaces[s] = sp, sp.build(tmp, sp.base)
+            sp, original = spaces[s]
+            reg = reference.acquire(s, sp)
+            return sp, (tmp, worker, reg, original, executor)
 
         ahead = prefetch.FirstRound(tmp, plan, folders, context)
         workers.callback(ahead.close)
@@ -281,6 +302,7 @@ def run(plan, out, preset, device=0, overrides=None):
         workers.callback(later.close)
 
         def run_round(task):
+            task = workpoint.feedback_task(cfg, records, task)
             s, hist, rnd, n, fast = task
             print("online", s, "round", rnd, "budget", n, flush=True)
             if rnd == 0:
@@ -329,7 +351,7 @@ def run(plan, out, preset, device=0, overrides=None):
         for s in keys:
             t = monotonic()
             name = s + ".final.json"
-            hist = [x for r in records if r["symbol"] == s for x in r["rows"]]
+            hist = workpoint.final_history(cfg, records, s)
             path = out / s
             if name not in job["steps"]:
                 sp, ctx = ready(s)
@@ -417,6 +439,7 @@ def run(plan, out, preset, device=0, overrides=None):
         dict(
             schema="core-online/1",
             **({"search_protocol": cfg["search_protocol"]} if "search_protocol" in cfg else {}),
+            **({"feedback_protocol": cfg["feedback_protocol"]} if "feedback_protocol" in cfg else {}),
             dep_mode=context["dep_mode"],
             objective="core_sclk",
             stop=stop,

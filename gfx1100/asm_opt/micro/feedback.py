@@ -227,11 +227,73 @@ def paired(baseline, trial, policy):
     return result | dict(sample_unit="independent_block")
 
 
+def ranking_view(states, history, comparable):
+    """Bind absolute ranking to previously completed paired controls only."""
+    from statistics import median
+
+    anchor = states[-1]["incumbent_confirm"]
+    if not anchor or "point" not in anchor[0] or not comparable(anchor, anchor):
+        return history
+    latest = {}
+    incumbent = states[0]["base"]["id"]
+    for state in states:
+        require(state["incumbent"] == incumbent, "feedback parent drift")
+        latest[incumbent] = state
+        incumbent = next((x["id"] for x in reversed(state["rows"]) if x.get("advance")), incumbent)
+
+    # Require drift on a repeated candidate. A different incumbent, noisy
+    # screen or an isolated unstable confirmation is insufficient evidence.
+    def drifted(row):
+        last = latest.get(row["id"])
+        original = row.get("confirm")
+        if not last or not original or "point" not in original[0]:
+            return False
+        repeat = last["incumbent_confirm"]
+        return (last["round"] > row["round"] and comparable(original, original)
+                and comparable(repeat, anchor) and not comparable(original, repeat))
+
+    if not any(map(drifted, history)):
+        return history
+
+    def project(row):
+        samples = row.get("confirm") or row.get("screen")
+        if not samples or "point" not in samples[0] or comparable(samples, anchor):
+            return row
+        # An incomparable observation cannot win an absolute-cycle slot.
+        # Keep its original paired evidence and all exploration eligibility.
+        view = {}
+        last = latest.get(row["id"])
+        if last is not None and last["round"] > row["round"]:
+            group = last["incumbent_confirm"]
+            if comparable(group, anchor):
+                view["cycles"] = median(s["p50"] for s in group)
+                baseline = last["asm_confirm"]
+                if comparable(baseline, group):
+                    require(all((a["seed"], a["offset"]) == (b["seed"], b["offset"])
+                                for a, b in zip(baseline, group, strict=True)),
+                            "unpaired feedback blocks")
+                    view["ratios"] = [a["p50"] / b["p50"]
+                                      for a, b in zip(baseline, group, strict=True)]
+        return dict(row, _feedback=view)
+
+    return [project(row) for row in history]
+
+
+def absolute_priority(row):
+    """Order current evidence first, retaining unmatched rows for exploration."""
+    view = row.get("_feedback")
+    if view is None:
+        return False, row["cycles"]
+    if "cycles" in view:
+        return False, view["cycles"]
+    return True, -relative(row)
+
+
 def relative(row):
     """Contemporaneous gain, discounted for within-batch instability."""
     from statistics import median
 
-    ratios = row.get("ratios") or [row["gain"] + 1]
+    ratios = row.get("_feedback", {}).get("ratios") or row.get("ratios") or [row["gain"] + 1]
     center = median(ratios)
     mad = median(abs(x - center) for x in ratios)
     return (center - 1 - mad / sqrt(len(ratios))) * (1 if row["confirmed"] else 0.5)

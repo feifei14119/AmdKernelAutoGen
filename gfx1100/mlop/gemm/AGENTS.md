@@ -38,14 +38,33 @@ cd "$gen"
 若子模块未初始化，在干净的复现副本执行 `git -C "$repo" submodule update --init --recursive -- gfx1100/kernel_gen/gemm/S6_bench`。保留仓库锁定的版本。不要覆盖有本地修改的子模块。以下为编译与真机测试前的检查。只有实际比较 GGML 时才需要构建 llama.cpp。
 
 ```bash
+cache="$gen/S6_bench/out/llama-hip/CMakeCache.txt"
+if [[ -f "$cache" ]]; then
+    grep -Fx "CMAKE_HOME_DIRECTORY:INTERNAL=$gen/S6_bench/llama.cpp" "$cache"
+    grep -Fx "CMAKE_CACHEFILE_DIR:INTERNAL=$gen/S6_bench/out/llama-hip" "$cache"
+fi
 rocminfo > "$work/rocminfo.txt"
 grep -m 1 -w gfx1100 "$work/rocminfo.txt"
 hipcc --version
 python3 -B -m pytest -q S3_asm/test/test_dense.py S3_asm/test/test_decode.py \
-  S6_bench/external/test_fixed.py "$study/test_search.py"
+  S6_bench/external/test_fixed.py "$study/test_search.py" "$study/test_archive_previous.py" "$study/test_context_confirm.py"
 bash S6_bench/external/build_ggml.sh
+python3 -B -m S6_bench.external.fixed --build-only
 python3 -B -m S6_bench.external.fixed --build-only --llama
 ```
+
+若上述任一缓存检查失败，或 CMake 提示源目录、构建目录不匹配，保留旧目录与错误日志。不要改写缓存路径、复制旧动态库或只给 build_ggml.sh 换输出目录。fixed.py 固定读取 S6_bench/out/llama-hip/bin，并在 S6_bench/out/fixed-build 缓存带路径的 Host。另开 Bash，在原仓库运行下列命令隔离已提交快照。若需验证未提交修复，单独导出、审查并在副本应用补丁，记录补丁摘要。
+
+```bash
+set -euo pipefail
+src=$(git rev-parse --show-toplevel)
+snapshot=$(mktemp -d /tmp/gfx1100-llm-src.XXXXXXXX)
+git clone --no-hardlinks "$src" "$snapshot/repo"
+cd "$snapshot/repo"
+git submodule update --init --recursive -- gfx1100/kernel_gen/gemm/S6_bench
+```
+
+在副本根目录从本节第一个代码块重新设置变量并重做检查。确认两处缓存均为本副本新建，完成 GGML HIP 库及有、无 GGML 两种 fixed Host 的编译后才能测量。不要与其他执行者并发跑真机。
 
 正式测量前提醒用户 AUTO 调频会影响排序。默认设备必须是目标卡，电源策略为 AUTO。一次只允许一个代理在该卡上测量，包括 Peek、探针与外部对照。不要删除 GPU 锁绕过互斥。每次生成使用新的空目录，保存工作目录直到交付核验完成。
 
@@ -92,6 +111,25 @@ python3 -B -m S6_bench.external.fixed --mnk 128 896 896 --dtype bf16 --output bf
   --layout rcr --ld 896 896 896 --candidate ours "$work/archive.co" "$symbol" 224 32 \
   --rounds 24 --llama --out "$work/archive-panel"
 ```
+
+### 离线重建历史对照
+
+若历史审计表的 source_commit 在当前导入仓库中不存在，记录缺失对象，区分“当前快照冷启动复现”和“旧版汇编重编 CO”。两者都不能证明原提交上的生成过程。第 9 节检查通过后，使用新目录重编历史胜者。工具不调用 GPU，也不发布，输出不得作为新生成或搜索输入。
+
+```bash
+python3 -B - "$study/final-audit.csv" <<'PY'
+import csv, subprocess, sys
+with open(sys.argv[1]) as f:
+    refs = {r["source_commit"] for r in csv.DictReader(f)}
+for ref in sorted(refs):
+    if subprocess.run(["git","cat-file","-e",ref+"^{commit}"], stderr=subprocess.DEVNULL).returncode:
+        print("missing source_commit", ref)
+PY
+controls="$work/previous"
+python3 -B "$study/archive_previous.py" --out "$controls" > "$work/controls.log"
+```
+
+只需单题时给命令加 `--problem "$id"`。核验同编号设计、确认与独立面板的获胜记录，再从归档 Flat ASM 汇编链接并对照 CO 哈希。每题成功才在 `$controls/$id` 写出 rematch 需要的 summary.json，内容为原 serial-search 的 winner。任一校验失败即停止，保留证据，禁止补造摘要或将失败 CO 用于真机。
 
 ## 4. 从零生成固定问题，不触发 Git 发布
 
@@ -229,6 +267,8 @@ for i, row in enumerate(rows[start-1:start-1+limit], start):
 PY
 ```
 
+此段只检查外部 1.10 门槛，不检查相对旧版的性能变化。若要求逐题无回退，保持 LIMIT=1，按第 7 节完成同场对照再把 START 前移一题。中断时保留序号、问题 ID、输出目录、版本和失败原因。若已完成搜索且仅缺外部面板或历史对照，先核对原目录的证据和哈希，从缺失的独立面板继续，不能重新搜索挑更快结果。出现故障或超限时按第 5、7、8 节执行，恢复时仍从原题开始。
+
 此段用于已有问题的临时复测。不会更新 Git、交付文件或正式成绩。原最终预算分布为 123 题 × 4、5 题 × 12、6 题 × 32。这里的数量指设计数，单个设计可生成多套排程。历史上还试过 64 个设计。新代码可能改变候选排序和数量，实测也会随环境波动。要复现旧二进制请走第 3 节。要复查某阶段生成过程，应在隔离副本中核对该阶段的 source_commit、子模块和命令，旧分支可能保留迁移前路径。不要把历史 Mode 2 故障 CO 带回真机。
 
 ### 有发布授权时使用串行器
@@ -258,6 +298,88 @@ python3 -B "$study/serial.py" --help
 5. **复用通用经验。** 阅读 [grid](../../kernel_gen/gemm/knowledge/grid.md)、[pipeline](../../kernel_gen/gemm/knowledge/pipeline.md)、[epilogue](../../kernel_gen/gemm/knowledge/epilogue.md) 和 [isa](../../kernel_gen/gemm/knowledge/isa.md)。RRR 可跨 K16 合并转置。大权重对比 M 快变与 N 快变、K32 配对读和按缓存线错开 K 起点。小网格试 4/8 槽预取。重复半波读可试 wave 私有 LDS，在本轮最后一条读取完成后穿插下一轮发布。解码可按 TG 轮转完整 K 块。所有轮转都要证明无遗漏、无重复、处理回绕并通过原数值标准。
 6. **主管审查过拟合。** 要求子代理给出机制、资源推导、同构开关对照和失败样本。拒绝按模型名、问题 ID、特定 MNK、特定赢家或历史名次分支。硬件常量从 profile 获取。至少覆盖清单外形状、其它精度或带 padding 的步长，并测不适用或退化情形。保留原方案可选。只把跨形状成立的规律写入知识库，实验数字留在本目录。已知局限写入 [known_issues](../../doc/known_issues.md)，后续计划写入 [todo_list](../../doc/todo_list.md)。
 
+### 历史胜者同场对照
+
+明确获得 GPU 执行权、通过第 3 节校验并完成新搜索与独立外部面板后才执行。设 `id` 和 `job` 为当前题 ID 与日志中对应的含 search、external 的工作目录。先用相同新胜者构造 A/A，再用历史胜者作 previous。手动审核 A/A 后再执行第二段。两段都使用新的输出目录，previous 只用于回归审查。
+
+```bash
+paired=$(mktemp -d "$work/paired.XXXXXXXX")
+extra=()
+ggml=$(python3 -B - "$study" "$id" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]).parent))
+from llm_study import serial, table
+print("llama" if serial.use_llama(table.inventory()[sys.argv[2]]) else "no")
+PY
+)
+if [[ "$ggml" == llama ]]; then extra=(--llama); fi
+python3 -B "$study/rematch.py" "$job/search" --previous "$job/search" \
+  --rounds 24 "${extra[@]}" --out "$paired/aa"
+```
+
+核对 A/A 的两组 CO、启动参数、槽位、预热和逐轮分布。若不稳定，按 gfx1100 测量规则先调查，不能以 A/A 波动作为放宽门槛的理由。
+
+```bash
+python3 -B "$study/rematch.py" "$job/search" --previous "$controls/$id" \
+  --rounds 24 "${extra[@]}" --out "$paired/ab"
+python3 -B - "$study" "$id" "$job/search" "$controls/$id" "$paired" <<'PY'
+import sys
+from pathlib import Path
+study, key, new, old, root = sys.argv[1:]
+sys.path.insert(0, str(Path(study).parent))
+from llm_study import serial, table
+r = table.inventory()[key]
+names = ["ours", "previous", "hipblas"]
+if r["dtype"] != "fp32":
+    names.append("rocwmma")
+if serial.use_llama(r):
+    names.append("llama.cpp")
+for stage, previous in (("aa",new), ("ab",old)):
+    p = serial.panel(Path(root)/stage/"summary.json", r, names, 24)
+    for name, run in (("ours",new), ("previous",previous)):
+        w = serial.data(Path(run)/"summary.json")
+        arm = p["candidates"][name]
+        serial.check(arm["sha256"] == w["co_sha256"] and arm["symbol"] == w["kernel"]
+                     and all(arm[k] == w[k] for k in ("grid","threads")), "wrong winner")
+    times = table.validate(r,p)
+    ours = times.pop("ours")
+    before = p["arms"]["previous"]["median_us"]
+    ratio = ours/min(times.values())
+    print(stage, key, "ours_us", ours, "previous_us", before,
+          "internal_delta_pct", 100*(ours/before-1), "external_ratio", ratio)
+    if ratio > 1.10:
+        raise SystemExit(10)
+PY
+```
+
+table.validate 只返回外部实现与 ours，previous 必须从原始 arms 读取。即使脚本返回零，也要逐题审查内部差值与 A/A 波动。差异不确定时保留原始证据并注明未确认。不得用不同时间的两份独立面板直接认定新旧版本优劣。
+
+### 可选的同环境补充确认
+
+原搜索的初筛和确认只测本批候选。独立外部对照增加库实现，Host 和相邻负载可能改变。复现中出现过原确认赢家在双向同场对照均慢于另一名本批入围者的情况，同 CO 换槽也有偏差。若第 7 节独立复测发现内部回退，或有候选槽位敏感的证据，先保留失败样本、原决赛和独立面板，记录触发原因并预先声明增加此项预算。该诊断路径不改变默认资格、判定阈值、发布和故障规则，也不能用于绕过原面板超限。未取得 GPU 执行权时只可离线验证已有补充确认目录。
+
+使用同一源码快照与全新生成的 job，完成第 4、5 节。以下代码只读本批 compiled 和 search，不读取旧赢家、外部面板成绩或历史候选。令 F 为进入原确认的实际汇编数量。新增 F 份 24 轮 S6 面板，加入与外部对照相同的库实现，按原确认顺序循环移位，每个候选在每个候选槽出现一次。每个候选按全部 24×F 个原始样本的中位数升序排名，同分保留原确认的入场顺序。外部实现不参与排名。任一面板失败、缺失或身份校验不通过即停止，保存日志和失败目录。随后另开一份 24 轮单赢家外部面板，不能将补充确认用作验收成绩。
+
+```bash
+context=$(mktemp -d "$work/context.XXXXXXXX")
+python3 -B "$study/context_confirm.py" "$job" "$context/search" --gpu
+python3 -B "$study/context_confirm.py" "$job" "$context/search"
+extra=()
+ggml=$(python3 -B - "$study" "$id" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]).parent))
+from llm_study import serial, table
+print("llama" if serial.use_llama(table.inventory()[sys.argv[2]]) else "no")
+PY
+)
+if [[ "$ggml" == llama ]]; then extra=(--llama); fi
+python3 -B "$study/rematch.py" "$context/search" --rounds 24 "${extra[@]}" --out "$context/external"
+```
+
+仅在执行第 5 节单题核验和第 7 节同场对照的代码块时临时使用 `job="$context"`。完整保存原 job 路径和两套证据，分别报告原结果、补充确认的额外测量数与结果、独立外部对照和内部回退审查。不要跨面板择快，不替换原 search 的摘要或直接发布补充输出。
+
 ## 8. 代码或指导修改后的双重回归
 
 先运行受影响的 CPU 测试并审查 diff。由另一名子代理在同一版本的隔离副本运行默认 Peek Perf。冻结源码、子模块和工具摘要，确认没有并发编辑。**online fresh 会归档该副本 S0 至 S7 的受管 out，包含 S6 构建缓存。** 不要对正在跑固定问题的目录执行，也不要把研究用的 mlop/gemm/out 当成生成器清理目录。中断恢复依照生成器的 [AGENTS.md](../../kernel_gen/gemm/AGENTS.md)。
@@ -271,7 +393,7 @@ python3 -B workflow.py online fresh --gpu
 python3 -B workflow.py online verify
 ```
 
-核对 S7_report/out/.generated 和 S5_isaOpt/out/hardware/manifest.json 的批次号、验证摘要及实际获胜 ID。将版本、批次、命令、试验数、SCLK、主循环标称 TFLOPS、整核时间与吞吐、verify 输出保存在该题目录的独立 `peek-regression-<revision>.json`。原研究[末次回归](out/gemm_fp16fp32_128Mx8192Nx2048K_CRC/peek-regression-c7ceb0a2.json)为 1661 项、7896 周期、118.658 TFLOPS 主循环、52.722 TFLOPS 整核。它只用于事后比较，不是搜索输入。
+核对 S7_report/out/.generated 和 S5_isaOpt/out/hardware/manifest.json 的批次号、验证摘要及实际获胜 ID。将版本、批次、命令、试验数、SCLK、主循环标称 TFLOPS、实时外窗及折算吞吐、verify 输出保存在该题目录的独立 `peek-regression-<revision>.json`。原研究[末次回归](out/gemm_fp16fp32_128Mx8192Nx2048K_CRC/peek-regression-c7ceb0a2.json)为 1661 项、7896 周期、主循环标称 118.658 TFLOPS、实时外窗 7160 ns，按外窗折算 52.722 TFLOPS。依照[主循环双时钟协议](../../kernel_gen/gemm/S5_isaOpt/measure_core.md)，外窗含读钟开销且不含输出。整核时间与吞吐须另附同条件、未插桩原始 kernel 的独立测量证据，缺失时标明整核未验证。历史数据只用于事后比较，不作搜索输入。
 
 若默认结果回退，先查协议、时钟和候选覆盖，再安排子代理修复，主管复审并重跑默认验收。通过后重新启动子代理，从原题的相同规格和可比预算开始重新生成、校验和对照。分别报告相对上一安全版本、最快外部实现及默认 Peek 的变化。不能用某一项的提升抵消另一项的回退。若安全约束使旧成绩不可完全复现，保留旧证据并明确量化差距。
 
@@ -366,3 +488,5 @@ PY
 ```
 
 原研究检查结果为 134 个问题、125 个严格领先、9 个在 10% 内，最大耗时比约 1.0963。复测时如实报告变化，禁止调整阈值、硬编码赢家或删掉失败实验以匹配历史数字。最终答复中列出源码版本、设备和协议、未覆盖范围、回归差距、交付目录及尚未解决的问题。
+
+扩展排程复现和历史对照限制见[独立复现记录](llm_study/reproduction/README.md)。

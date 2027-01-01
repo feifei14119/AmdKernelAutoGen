@@ -15,6 +15,7 @@ from asm_opt_plugin import measure_core
 from asm_opt_plugin.core_worker import Clock, OversizedWindow
 from clock_control.lease import current
 from S5_isaOpt import workpoint
+from peekperf_regression.diagnostics.core_identity import frozen_core
 
 CADENCE = {"short": workpoint.SHORT_AUTO}
 ARMS = (0, 0, 1, 1)
@@ -23,38 +24,8 @@ ARMS = (0, 0, 1, 1)
 def verified_row(batch, dest):
     """Use only a batch's frozen recommendation and original uninstrumented CO."""
     archive = batch / "audit"
-    manifest = read(archive / "manifest.json")
-
-    def checked(name):
-        path = archive / name
-        require(sha(path) == manifest["files"].get(name), f"archive changed: {name}")
-        return path
-
-    summary = read(checked("summary.json"))
-    require(summary == read(checked("evidence/summary.json")), "summary drift")
-    winner = summary["winner"]
-    require(re.fullmatch("[a-f0-9]{64}", winner), "invalid winner")
-    job = read(checked("evidence/checkpoint.json"))
-    row = None
-    for key, stamp in sorted(job["steps"].items()):
-        if not key.startswith("round-"):
-            continue
-        require(Path(key).name == key, "invalid checkpoint key")
-        receipt = checked("evidence/" + key)
-        require(sha(receipt) == stamp, "measurement receipt drift")
-        rec = read(receipt)
-        row = next((r for r in [rec["base"], *rec["rows"]] if r["id"] == winner), None)
-        if row:
-            break
-    require(row is not None, "winner is absent from the archived trials")
-    symbol = row["symbol"]
-    require(re.fullmatch(r"[\w.-]+", symbol) and symbol not in (".", ".."), "invalid symbol")
-    require(any(x["winner"] == winner and x["symbol"] == symbol and x.get("eligible", True)
-                for x in summary["kernels"]), "unconfirmed design")
-    co = checked(f"evidence/{symbol}/{winner}.co")
-    src = checked(f"evidence/{symbol}/{winner}.s")
-    require(sha(co) == row["plain_sha256"] and
-            sha(src) == row["source_sha256"] == sha(checked("recommended.s")), "winner drift")
+    row, src, co, _ = frozen_core(archive)
+    winner = row["id"]
     dest.mkdir()
     shutil.copyfile(co, dest / "kernel.co")
     shutil.copyfile(src, dest / "kernel.s")

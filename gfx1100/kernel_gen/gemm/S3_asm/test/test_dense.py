@@ -488,3 +488,50 @@ def test_wave_lds_pipeline(k,sk,r,c):
             counts[d]=idx+1
     assert not vm and not ds and issued==(r+c)*k//16
     assert len(counts)==r*c and set(counts.values())=={k//16}
+
+
+@pytest.mark.parametrize("schedule", ["stream", "refill"])
+@pytest.mark.parametrize("rows,cols,k,dt,out,rotation", [
+    (1,1,32,"bf16","bf16",0),
+    (2,4,96,"fp16","fp32",0),
+    (4,2,256,"bf16","fp32",32),
+    (4,4,128,"fp16","fp16",64),
+])
+def test_paired_issue(schedule, rows, cols, k, dt, out, rotation):
+    p = Problem(128,192,k,dt,out,k+8,k+16,200)
+    t = Plan(p,rows,cols,1,1,2,group_m=2,ahead_b=True,stagger_k=rotation)
+    for tg in range(t.grid):
+        replay_k(t,schedule,tg)
+    assembly = render(t,schedule)[1]
+    baseline = render(t,"batch")[1]
+    for op in ("v_wmma_", "buffer_load_b128", "buffer_store_b128"):
+        assert assembly.count(op) == baseline.count(op)
+    with pytest.raises(ValueError):
+        render(replace(t,rows=2,cols=2,ahead_b=False),schedule)
+
+
+@pytest.mark.parametrize("schedule", ["stream", "refill"])
+@pytest.mark.skipif(not (LLVM/"clang").exists(), reason="ROCm compiler required")
+def test_paired_binary_identity(schedule, tmp_path):
+    from S3_asm.dense import _compile
+    p = Problem(128,192,256,"bf16","bf16",280,288,200)
+    t = Plan(p,4,4,2,1,2,ahead_b=True,stagger_k=32)
+    macros, flat = render(t,schedule)
+    a = _compile(tmp_path,t,schedule,macros)
+    b = _compile(tmp_path,t,schedule+".flat",flat)
+    assert a["co_sha256"] == b["co_sha256"]
+
+
+@pytest.mark.parametrize("m,n,k", [(128,32768,2048), (256,16384,1024)])
+def test_rotation_sweep_for_split_controls(m,n,k):
+    p = Problem(m,n,k,"fp16","fp16",k,k,n)
+    plans = explore(p,64)
+    lead = replace(plans[0], stagger_k=0)
+    split = [t for t in plans if t.waves_n>1 and t.stagger_k==0
+             and replace(t,waves_n=lead.waves_n)==lead]
+    assert split
+    def offsets(tile):
+        return {t.stagger_k for t in plans if replace(t,stagger_k=0)==tile}
+    assert len(offsets(lead))>2
+    for tile in split:
+        assert offsets(tile)==offsets(lead)
