@@ -179,6 +179,23 @@ def collect(rows, order, seed, reps, data, samples):
     require(cursor == len(data), "extra wave")
 
 
+def verify_standalone(log, rows, order):
+    """Bind each completed AUTO batch to the launch order and input ring."""
+    markers = re.findall(r"^AUTO5 index=(\d+) gap_us=(\d+) warmed=(\d+) copies=(\d+)$", log, re.M)
+    require(len(markers) == len(order), "missing AUTO cadence evidence")
+    for index, marker in zip(order, markers, strict=True):
+        row = rows[index]
+        r = row["rotation"]
+        observed, gap, warmed, copies = map(int, marker)
+        require(index == row["index"] == observed and gap >= 5000
+                and copies == r["copies"] and copies >= 2
+                and warmed == r["warmup"] == ((128 + copies - 1) // copies) * copies,
+                "standalone AUTO cadence drift")
+        header = (f"index={index} copies={copies} warmup={warmed} "
+                  f"intervening_AB={r['intervening_bytes']} stride=")
+        require(log.count(header) == 1, "missing rotation evidence")
+
+
 def capture(tmp, out, summary):
     rows = summary["entries"]
     reps = summary["reps"]
@@ -212,11 +229,7 @@ def capture(tmp, out, summary):
             )
             (out / f"checks-{seed}.txt").write_text(run.stderr)
             require(run.returncode == 0, f"GPU check failed {run.returncode}: {run.stderr[-500:]}")
-            for row in rows:
-                r = row["rotation"]
-                marker = (f"index={row['index']} copies={r['copies']} warmup={r['warmup']} "
-                          f"intervening_AB={r['intervening_bytes']} stride=")
-                require(run.stderr.count(marker) == 1, "missing rotation evidence")
+            verify_standalone(run.stderr, rows, order)
             csv.write(run.stdout)
             collect(rows, order, seed, reps, run.stdout.splitlines(), samples)
     for row in rows:
@@ -251,7 +264,7 @@ def report(tmp, out, summary):
         f"形状 {best['m']}×{best['n']}×{best['k']}。各形状的未插桩源码单独保存。",
         "",
         "每次发射核对各 TG 独占不同 WGP、每 TG 覆盖 min(waves, 4) 个 SIMD。每种输入先验证原版及计时版，"
-        f"热身至少 128 次且走完一圈，测 {summary['reps']} 次后复验计时版。逐元素 FP64 参考，绝对误差上限 1e-4。"
+        f"AUTO 未锁频，批前等待至少 5 ms，预热至少 128 次并向上取整至最少完整输入环，测 {summary['reps']} 次后复验计时版。逐元素 FP64 参考，绝对误差上限 1e-4。"
         f"种子 {summary['seeds']}。每个种子随机化候选顺序，连续轮换 A/B/C，每批最多一圈，批末回读日志。",
         "",
         f"GL2 {summary['gl2_bytes']} B，MALL {summary['mall_bytes']} B。"
@@ -322,7 +335,9 @@ def main():
         args.reps > 0 and not out.is_relative_to(root), "invalid repetitions or output directory"
     )
     summary = prepare(root, args.all)
-    summary.update(reps=args.reps, seeds=[173, 882, 1293])
+    print("AUTO 未锁频，批前等待 5 ms，短预热。自动调频可能影响排序。", flush=True)
+    summary.update(reps=args.reps, seeds=[173, 882, 1293], clock_policy="AUTO",
+                   minimum_gap_us=5000, warmup="minimum complete rings covering 128 dispatches")
     out.mkdir(parents=True)
     with TemporaryDirectory() as d:
         tmp = Path(d)

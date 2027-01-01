@@ -129,7 +129,7 @@ def test_spawn_matches_serial_and_discards_history_drift(tmp_path, monkeypatch):
     assert not queue.pending and not list(tmp_path.glob("proposal-*"))
 
 
-@pytest.mark.parametrize("damage", ["proof", "quota", "model", "tools", "plan", "identity"])
+@pytest.mark.parametrize("damage", ["proof", "quota", "model", "tools", "plan", "identity", "transient"])
 def test_corrupt_or_stale_packet_cannot_change_live_space(tmp_path, monkeypatch, damage):
     from gpu_sim.api import model_id
     from S5_isaOpt import online
@@ -159,7 +159,7 @@ def test_corrupt_or_stale_packet_cannot_change_live_space(tmp_path, monkeypatch,
         monkeypatch.setattr(online, "tools", lambda: "other")
     elif damage == "plan":
         pf.save(plan, {"changed": True})
-    else:
+    elif damage == "identity":
         live.mapped.base.cand["plan_sha256"] = "other"
     pf.save(path, packet)
 
@@ -177,8 +177,20 @@ def test_corrupt_or_stale_packet_cannot_change_live_space(tmp_path, monkeypatch,
 
     queue = pf.LaterRounds(tmp_path, plan, dict.fromkeys(keys), c)
     queue.pending[symbol] = path, Finished(), pf.monotonic() + 5
-    value, status = queue.take(live, n, fast, rnd, hist)
-    assert value is None and status in {"discarded", "changed"}
+    if damage == "transient":
+        root = tmp_path / "gfx/kernel_gen/gemm"
+        template = root / "S3_asm/templates/file.inc"
+        template.parent.mkdir(parents=True)
+        template.write_text("old")
+        with pytest.raises(pf.source_guard.SourceDrift):
+            with pf.source_guard.observe(root):
+                template.write_text("changed")
+                template.write_text("old")
+                queue.take(live, n, fast, rnd, hist)
+                pytest.fail("stale worker was accepted or silently discarded")
+    else:
+        value, status = queue.take(live, n, fast, rnd, hist)
+        assert value is None and status in {"discarded", "changed"}
     assert not live.controls and not queue.pending and not path.exists()
 
 

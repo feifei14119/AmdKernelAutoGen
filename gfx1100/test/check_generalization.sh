@@ -7,42 +7,16 @@ mkdir "$out"
 out=$(realpath "$out")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-git rev-parse HEAD > "$out/commit"
-git archive HEAD hw_prob gpu_sim asm_opt ttrace_tools | tar -C "$work" -xf -
+git rev-parse "${2:-HEAD}" > "$out/commit"
+git archive "${2:-HEAD}" hw_prob gpu_sim asm_opt ttrace_tools test | tar -C "$work" -xf -
 cd "$work"
 export PYTHONPATH="$work"
-# Exercise even optional imports hidden behind feature flags or TYPE_CHECKING.
-python3 -B - <<'BOUNDARY'
-import ast
-from pathlib import Path
-
-for root in ("hw_prob", "gpu_sim", "asm_opt", "ttrace_tools"):
-    for path in Path(root).rglob("*.py"):
-        if {"test", "tests"}.intersection(path.parts):
-            continue
-        for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                if {"op", "kernel_gen", "mlop"}.intersection(node.value.split("/")[:-1]):
-                    raise SystemExit(f"{path}:{node.lineno}: operator path")
-            if isinstance(node, ast.Import):
-                modules = [alias.name for alias in node.names]
-            elif isinstance(node, ast.ImportFrom):
-                modules = [node.module or ""]
-                if node.module in ("gfx1100", None):
-                    modules.extend(alias.name for alias in node.names)
-            else:
-                continue
-            for name in modules:
-                if name.removeprefix("gfx1100.").split(".")[0] in {
-                    "ttrace_patch", "op", "kernel_gen", "mlop", "gemm", "asm_opt_plugin", "isa_opt", "peekperf_regression",
-                    "S0_algorithm", "S1_design", "S2_hip", "S3_asm",
-                    "S4_preSchedule", "S5_isaOpt", "S6_bench", "S7_report"
-                }:
-                    raise SystemExit(f"{path}:{node.lineno}: operator dependency {name}")
-BOUNDARY
+python3 -B test/boundary.py
+python3 -B -m pytest -q test/test_boundary.py
 (cd hw_prob/wmma_issue/wmma_issue && python3 -B -m pytest -q tests) | tee "$out/wmma-tests.log"
 python3 -B -m pytest -q --import-mode=importlib hw_prob/gpu_sim_prob gpu_sim/tests asm_opt/test ttrace_tools/test | tee "$out/tests.log"
 python3 -B -m asm_opt.test.schedule_audit --out "$out/schedules.json"
+python3 -B -m gpu_sim.audit.issue_report --costs > "$out/issue-ranking.json"
 python3 -B - "$out" <<'PY'
 from pathlib import Path
 import sys

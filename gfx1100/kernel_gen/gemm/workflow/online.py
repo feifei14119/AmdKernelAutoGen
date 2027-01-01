@@ -9,7 +9,8 @@ from workflow import clean
 from asm_opt.core import read, save, require, sha
 from asm_opt.micro.neighborhood import Limits
 from gpu_sim.profile import DEFAULT
-from S5_isaOpt.online import ROOT, run
+from S5_isaOpt.online import ROOT, run, tools
+from S5_isaOpt import source_guard
 from S5_isaOpt.diagnostics.online_report import audit, publish, verify
 
 
@@ -243,11 +244,13 @@ def main(argv):
         device = job["device"] if args.mode == "resume" else args.device
 
         def measure(target):
+            frozen_tools = tools()
+            source_guard.check()
             if args.mode != "resume":
                 root.mkdir(parents=True)
                 save(root / "config.json", config)
                 job = dict(
-                    mode=args.mode,
+                    mode=args.mode, tools=frozen_tools,
                     clock_lock=target, timing=workpoint.PROTOCOL if target else workpoint.SHORT_AUTO,
                     **({} if target else {"search_protocol": workpoint.SHORT_SEARCH}),
                     plan=str(plan.resolve()),
@@ -262,6 +265,7 @@ def main(argv):
                     save(active, dict(batch=root.name))
             else:
                 job = read(root / "job.json")
+            require(job.get("tools") == frozen_tools, "online source version changed")
             print("Online", root, flush=True)
             require(job["config"] == sha(root / "config.json"), "configuration changed")
             if not args.out:
@@ -299,8 +303,11 @@ def main(argv):
                 from workflow.stage_outputs import export
                 export(root / "baseline")
             path = root / "search"
+            source_guard.check()
+            require(tools() == frozen_tools, "online tools changed during baseline")
             run(selected_plan, path, root / "config.json", job["device"], job["options"])
 
+        source_guard.check()
         if args.mode == "fresh" and not args.out:
             inputs = {"plan": args.plan}
             clean.fresh("online", inputs=inputs)
@@ -309,9 +316,13 @@ def main(argv):
         import shutil
         if log is not None:
             shutil.copyfile(log, root / "search" / ("lock-" + log.name))
-        plan = Path(read(root / "job.json")["plan"])
+        job = read(root / "job.json")
+        plan = Path(job["plan"])
         path = root / "search"
         audit(path)
+        source_guard.check()
+        require(read(path / "checkpoint.json")["context"]["tools"] == job["tools"] == tools(),
+                "online tools changed before publication")
         dest = publish(path, plan, external=bool(args.out))
         print("verified", verify(dest)["winner"], dest / "index.html")
         if not args.out and (root / "baseline/manifest.json").exists():

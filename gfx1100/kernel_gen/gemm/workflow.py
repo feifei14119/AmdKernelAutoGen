@@ -18,8 +18,12 @@ def main():
         from S0_algorithm.__main__ import main as explain
         return explain(sys.argv[2:])
     if sys.argv[1:2] == ["online"]:
-        from workflow.online import main as online_main
-        return online_main(sys.argv[2:])
+        from contextlib import nullcontext
+        from S5_isaOpt.source_guard import observe
+        live = "--gpu" in sys.argv or "--dry-run" in sys.argv
+        with observe(ROOT) if live else nullcontext():
+            from workflow.online import main as online_main
+            return online_main(sys.argv[2:])
     if sys.argv[1:2] == ["offline"]:
         from workflow.offline import main as offline_main
 

@@ -172,3 +172,22 @@ def test_offline_mixed_launches(tmp_path):
     for bad in [data[:-1], data + [data[0]], list(reversed(data))]:
         with pytest.raises(ValueError):
             mc.collect(rows, [1, 0], 5, 2, bad, samples)
+
+
+@pytest.mark.parametrize("copies", [2, 3, 7, 64, 65, 100, 127, 128, 129, 192])
+def test_standalone_complete_ring_receipt(copies):
+    profile = dict(gl2_chip=1, mall_bytes=(copies-2)*8 or 1)
+    rotation = mc.rotation(2, 2, profile, 2)
+    assert rotation["copies"] == copies
+    warm = rotation["warmup"]
+    assert warm % copies == 0 and warm - copies < 128 <= warm
+    row = dict(index=0, rotation=rotation)
+    log = (f"index=0 copies={copies} warmup={warm} "
+           f"intervening_AB={rotation['intervening_bytes']} stride=512\n"
+           f"AUTO5 index=0 gap_us=5000 warmed={warm} copies={copies}\n")
+    mc.verify_standalone(log, [row], [0])
+    for bad in [log+log, log.replace("5000", "4999"), log.replace("AUTO5", "old"),
+                log.replace("warmed="+str(warm), "warmed="+str(warm+copies)),
+                log.replace("AUTO5 index=0", "AUTO5 index=1")]:
+        with pytest.raises(ValueError):
+            mc.verify_standalone(bad, [row], [0])

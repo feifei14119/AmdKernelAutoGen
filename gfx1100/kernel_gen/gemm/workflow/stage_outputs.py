@@ -45,13 +45,18 @@ def export(bundle):
 
 def publish_report(root, delivery):
     from S7_report.report_web import build
+    from S5_isaOpt import source_guard
 
     require(read(delivery / "manifest.json")["batch"] == root.name, "report batch mismatch")
     dest = clean.ROOT / "S7_report/out"
     clean.check(dest)
     if dest.exists():
         require((dest / ".generated").is_file(), "refusing to replace unmanaged report")
-    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+    # Keep staging on the same filesystem without touching watched sources.
+    staging = dest.parent / ".build"
+    clean.check(staging)
+    staging.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=staging) as tmp:
         new = Path(tmp) / "report"
         old = Path(tmp) / "previous"
         assembly, symbol, archive_name = build(root, delivery, new)
@@ -60,6 +65,7 @@ def publish_report(root, delivery):
         require((new / "index.html").is_file() and restored ==
                 (delivery / "recommended.s").read_bytes(), "report winner mismatch")
         (new / ".generated").write_text(root.name + "\n")
+        source_guard.check()
         if dest.exists():
             dest.rename(old)
         try:

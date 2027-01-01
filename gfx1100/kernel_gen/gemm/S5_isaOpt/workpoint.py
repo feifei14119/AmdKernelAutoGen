@@ -1,5 +1,6 @@
 """Predeclared comparability guards for dual-clock online panels."""
 import os
+from math import isfinite
 from statistics import median
 
 from asm_opt.core import require
@@ -25,7 +26,11 @@ def verify_cadence(point, mode):
     require(protocol(point) == mode, "changed clock protocol")
     if mode == SHORT_AUTO:
         copies = point["copies"]
-        require(point["gap_us"] >= 5000 and copies > 0 and point["warm_ms"] > 0
+        require("settle_ms" not in point
+                and type(point["gap_us"]) is int and point["gap_us"] >= 5000
+                and type(copies) is int and copies > 0
+                and isfinite(point["warm_ms"]) and point["warm_ms"] > 0
+                and type(point["warmed"]) is int
                 and point["warmed"] == ((128 + copies - 1) // copies) * copies,
                 "expected minimum complete-ring AUTO warmup")
     if mode == AUTO:

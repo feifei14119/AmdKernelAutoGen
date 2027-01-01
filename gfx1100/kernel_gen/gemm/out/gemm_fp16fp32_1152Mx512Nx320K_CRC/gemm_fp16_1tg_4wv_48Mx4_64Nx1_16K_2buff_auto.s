@@ -386,9 +386,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[64:71], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[0:3], v96, s[22:23] offset:0
     global_load_b128 v[4:7], v96, s[22:23] offset:16
@@ -417,12 +417,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail1
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[8:15], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[8:15], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -459,9 +459,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[72:79], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[8:11], v96, s[22:23] offset:0
     global_load_b128 v[12:15], v96, s[22:23] offset:16
@@ -490,12 +490,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail2
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[16:23], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[16:23], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -532,9 +532,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[80:87], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[16:19], v96, s[22:23] offset:0
     global_load_b128 v[20:23], v96, s[22:23] offset:16
@@ -563,12 +563,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail3
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[24:31], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[24:31], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -605,9 +605,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[88:95], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[24:27], v96, s[22:23] offset:0
     global_load_b128 v[28:31], v96, s[22:23] offset:16
@@ -636,12 +636,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail4
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[0:7], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[0:7], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -678,9 +678,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[64:71], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[0:3], v96, s[22:23] offset:0
     global_load_b128 v[4:7], v96, s[22:23] offset:16
@@ -709,12 +709,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail5
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[8:15], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[8:15], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -751,9 +751,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[72:79], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[8:11], v96, s[22:23] offset:0
     global_load_b128 v[12:15], v96, s[22:23] offset:16
@@ -782,12 +782,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail6
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[16:23], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[16:23], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -824,9 +824,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[80:87], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[16:19], v96, s[22:23] offset:0
     global_load_b128 v[20:23], v96, s[22:23] offset:16
@@ -855,12 +855,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail7
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[24:31], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[24:31], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -897,9 +897,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[88:95], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[24:27], v96, s[22:23] offset:0
     global_load_b128 v[28:31], v96, s[22:23] offset:16
@@ -928,12 +928,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail8
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[0:7], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[0:7], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -970,9 +970,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[64:71], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[0:3], v96, s[22:23] offset:0
     global_load_b128 v[4:7], v96, s[22:23] offset:16
@@ -1001,12 +1001,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail9
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[8:15], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[8:15], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -1043,9 +1043,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[72:79], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[8:11], v96, s[22:23] offset:0
     global_load_b128 v[12:15], v96, s[22:23] offset:16
@@ -1074,12 +1074,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail10
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[16:23], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[16:23], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -1116,9 +1116,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[80:87], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[16:19], v96, s[22:23] offset:0
     global_load_b128 v[20:23], v96, s[22:23] offset:16
@@ -1147,12 +1147,12 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cbranch_scc1 .Ltail11
     s_waitcnt lgkmcnt(0)
     s_cmp_gt_u32 s19, 6
+    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[24:31], v[154:161]
     s_cselect_b32 s21, 6, 0
     s_add_u32 s21, s21, s20
     s_cmp_ge_u32 s21, s18
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
-    v_wmma_f32_16x16x16_f16 v[154:161], v[97:104], v[24:31], v[154:161]
     s_mul_i32 s21, s21, 32
     s_add_u32 s22, s6, s21
     s_addc_u32 s23, s7, 0
@@ -1189,9 +1189,9 @@ gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto:
     s_cselect_b32 s32, s18, 0
     s_sub_u32 s21, s21, s32
     s_mul_i32 s21, s21, 32
-    s_add_u32 s22, s4, s21
     s_waitcnt_depctr depctr_va_vdst(1)
     v_wmma_f32_16x16x16_f16 v[226:233], v[105:112], v[88:95], v[226:233]
+    s_add_u32 s22, s4, s21
     s_addc_u32 s23, s5, 0
     global_load_b128 v[24:27], v96, s[22:23] offset:0
     global_load_b128 v[28:31], v96, s[22:23] offset:16

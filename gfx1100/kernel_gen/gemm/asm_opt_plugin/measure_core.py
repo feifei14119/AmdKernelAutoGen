@@ -178,4 +178,4 @@ def rotation(m, n, profile, k=640):
     capacity = max(profile["gl2_chip"], profile["mall_bytes"])
     require(capacity > 0 and size > 0, "invalid cache or input size")
     copies = 2 + (2 * capacity) // size
-    return dict(copies=copies, warmup=max(128, copies), intervening_bytes=(copies-1)*size)
+    return dict(copies=copies, warmup=((128 + copies - 1) // copies) * copies, intervening_bytes=(copies-1)*size)

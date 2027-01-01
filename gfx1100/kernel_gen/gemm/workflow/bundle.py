@@ -143,7 +143,7 @@ def publish(batch):
     s = verify(batch)
     if (dest / "manifest.json").is_file():
         require(inventory(dest) == read(dest / "manifest.json")["files"], "damaged previous delivery")
-    with TemporaryDirectory(dir=clean.ROOT) as tmp:
+    with TemporaryDirectory(dir=dest.parent) as tmp:
         stage = Path(tmp) / "offline"
         shutil.copytree(batch, stage)
         if not (stage / "summary.md").is_file():

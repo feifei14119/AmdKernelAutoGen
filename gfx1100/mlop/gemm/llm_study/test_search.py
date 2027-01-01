@@ -97,7 +97,7 @@ def test_explicit_resume_preserves_failed_log(panels):
         search.search(root,out,resume_guard=True)
 
 
-@pytest.mark.parametrize("invalid",["hip","fault","extra","slot","arm","phase","digest","abi","mnk","signal"])
+@pytest.mark.parametrize("invalid",["hip","fault","numeric","marker","extra","slot","arm","phase","digest","abi","mnk","signal"])
 def test_unattributed_failure_never_retries(panels,monkeypatch,invalid):
     root,out,calls,reject,_,_,fake=panels
     reject[1]="first_hip" if invalid=="hip" else "first_row"
@@ -111,6 +111,9 @@ def test_unattributed_failure_never_retries(panels,monkeypatch,invalid):
             if invalid=="fault":
                 f["stderr"]=f["stderr"].replace("b128_guard_v1 rejected address failed (6)",
                                                  "hipStreamSynchronize(s) failed (700)")
+            if invalid in ("numeric", "marker"):
+                error = "mismatch arm 1" if invalid=="numeric" else "corrupt rejection marker"
+                f["stderr"]=f["stderr"].replace("b128_guard_v1 rejected address",error)
             if invalid=="extra":
                 f["stderr"]+="GPU page fault\n"
             if invalid=="slot":
@@ -144,3 +147,10 @@ def test_exhausted_search_keeps_all_evidence(panels):
         search.search(root,out)
     assert len(calls)==3 and not (out/"recommended.co").exists()
     assert search.history(p,entries,out)[0]==[]
+
+def test_failure_precedes_any_timing_summary(panels,tmp_path):
+    _,_,_,_,p,entries,_ = panels
+    save(tmp_path/"failure.json", {"verified":False})
+    save(tmp_path/"summary.json", {"verified":True})
+    with pytest.raises(ValueError,match="failed panel cannot rank"):
+        search._rank(p,entries,tmp_path,8)

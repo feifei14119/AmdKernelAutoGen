@@ -85,7 +85,9 @@ int main(int argc, char **argv) {
   fprintf(stderr, "%s %s\n", device.name, device.gcnArchName);
   const bool worker = reps == 0;
   const char *requested = getenv("GEMM_AUTO_PCI");
-  const bool auto5 = worker && requested != nullptr;
+  // A standalone diagnostic has no lease manager. Verify the actual HIP
+  // device before and after each batch even without a requested PCI address.
+  const bool auto5 = !worker || requested != nullptr;
   // All AUTO samples stop at the first complete ring covering 128 launches.
   const bool settle = !auto5;
   const bool lookahead = worker && getenv("GEMM_CPU_NEXT_INPUT") != nullptr;
@@ -103,7 +105,7 @@ int main(int argc, char **argv) {
     string policy;
     ifstream("/sys/bus/pci/devices/" + deviceId +
              "/power_dpm_force_performance_level") >> policy;
-    return deviceId == requested && policy == "auto";
+    return (!requested || deviceId == requested) && policy == "auto";
   };
   string path = "/sys/bus/pci/devices/" + deviceId + "/hwmon/hwmon*/freq2_input";
   glob_t matches{};
@@ -217,7 +219,7 @@ int main(int argc, char **argv) {
       cursor = (cursor + 1) % copies;
       return slot;
     };
-    unsigned warm = max(128u, copies);
+    unsigned warm = (1u + 127u / copies) * copies;
     fprintf(stderr,
             "index=%u copies=%u warmup=%u intervening_AB=%zu stride=%zu "
             "candidate=%s seed=%d offset=%u reps=%d M=%u N=%u K=%u pool=%p capacity=%zu\n",
@@ -273,7 +275,6 @@ int main(int argc, char **argv) {
         fprintf(stderr, "warmup first_slot=%u count=%u\n", cursor, warm);
         // GPU elapsed budget in whole input rings. Preserve the measurement
         // slot across candidates irrespective of the number of rings.
-        if (worker) warm = ((warm + copies - 1) / copies) * copies;
         for (unsigned i = 0; i < warm; ++i) {
           if (worker && i % copies == 0) OK(hipEventRecord(begin[0], nullptr));
           run(advance());
@@ -379,6 +380,10 @@ int main(int argc, char **argv) {
       }
       OK(hipModuleUnload(mod));
     }
+    if (auto5 && (!automatic() || gap_us < 5000)) return 13;
+    if (!worker)
+      fprintf(stderr, "AUTO5 index=%u gap_us=%lld warmed=%u copies=%u\n",
+              index, gap_us, warmed, copies);
     if (worker) {
       if (compact)
         printf("\n");
@@ -386,10 +391,7 @@ int main(int argc, char **argv) {
         OK(hipEventDestroy(begin[i]));
         OK(hipEventDestroy(finish[i]));
       }
-      if (auto5) {
-        if (!automatic()) return 13;
-        printf("AUTO5 %lld\n", gap_us);
-      }
+      if (auto5) printf("AUTO5 %lld\n", gap_us);
       printf("CLOCK %d %u %.9f %lld\n", khz, warmed, warm_ms, memory_hz);
       printf("ENVELOPE_NS");
       for (unsigned ns : envelope) printf(" %u", ns);

@@ -32,3 +32,7 @@
 维护公共模块并提交后，在 gfx1100 运行 `./test/check_generalization.sh 新报告目录`。脚本从 HEAD 创建不含 kernel_gen 的独立副本，运行测试、搜索穷举对照与硬件档案回放。脚本成功表示隔离及软件检查通过。单独报告 generic.json 的准确性、排名门槛和失败项，禁止将模拟结果直接晋升。
 
 [架构与扩展](doc/architecture.md) · [执行流程](doc/workflow.md) · [使用方法](doc/usage.md) · [已知问题](doc/known_issues.md) · [后续计划](doc/todo_list.md)
+
+### 隔离与协议回归
+
+在 gfx1100 运行 `./test/check_workflow.sh`。脚本从 HEAD 导出不含回归资料和本地输出的副本，禁用设备，检查默认启动计划、候选生成、AUTO 工作点与输入环协议。它不会启动真机任务。提交前可将临时 Git 树对象作为第一个参数传入该脚本，或作为第二个参数传入 `./test/check_generalization.sh`。正式验收仍从提交导出。公共检查还会回放预先冻结的独立混排探针，输出 issue-ranking.json。分别查看 CPU 成本、方向、冠军保留率和误剪，不以单一绝对误差或某个算子的实测晋升通用策略。

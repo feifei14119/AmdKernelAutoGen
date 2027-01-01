@@ -102,3 +102,26 @@ def test_partial_fifo_proof():
         with pytest.raises(ValueError, match="va_vdst"):
             check(body)
     parse("\n".join([MODE2, first, *([second]*18), DRAIN.replace("(0)", "(14)"), "ds_load_b32 v1, v0", "s_endpgm"]))
+
+
+@pytest.mark.parametrize("before", [
+    "v_add_nc_u32 v3, v1, v2",   # address RAW
+    "v_sub_nc_u32 v6, v10, v7",  # late read of a returning lane (WAR)
+    "v_mov_b32 v9, -1",          # overlapping destination WAW
+])
+@pytest.mark.parametrize("edge", ["next", "backedge"])
+def test_bounded_packet_lifetimes(before, edge):
+    load = "buffer_load_b128 v[8:11], v3, s[8:11], 0 offen"
+    # Neither a VM drain nor a group rendezvous retires pending VA work.
+    tail = [before, "s_waitcnt vmcnt(0)", "s_barrier"]
+    body = [*tail, load] if edge=="next" else [
+        ".Lagain:", load, "s_waitcnt vmcnt(0)", *tail, "s_cbranch_scc1 .Lagain",
+    ]
+    source = "\n".join([MODE2, *body, "s_endpgm"])
+    with pytest.raises(ValueError, match="va_vdst"):
+        parse(source)
+    repaired = protect(source)
+    validate(parse(repaired), mandatory=True)
+    assert repaired.count(DRAIN)==1
+    with pytest.raises(ValueError, match="va_vdst"):
+        parse(repaired.replace(DRAIN, DRAIN.replace("(0)", "(1)")))

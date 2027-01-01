@@ -165,3 +165,48 @@ def test_guard_checks_include_warmup_outside_events():
     timed=source.split("hipEventRecord(begin,s)",1)[1]
     assert timed.index("hipEventSynchronize(end)") < timed.index("check_guard()") < timed.index('printf("%d,%d,%.9f')
     assert source.count("hipMemsetAsync(flags,0,")==1
+
+
+def test_sticky_rejection_slots(tmp_path):
+    """Run the real marker reader on CPU with a synchronous copy stub."""
+    import subprocess
+    source = (fixed.HERE/"fixed.cpp").read_text()
+    reader = source[source.index("    auto check_guard="):source.index("    // Keep all argument")]
+    program = r"""
+#include <cstring>
+#include <cassert>
+#include <string>
+struct Marker { unsigned x,y,z,w; };
+struct {
+    int slot=-1;
+    void fail(const char *s,int,int) {throw std::string(s);}
+} progress;
+#define CHECK(expr) (void)(expr)
+#define hipMemcpy(d,s,n,kind) std::memcpy(d,s,n)
+#include <vector>
+using uint4 = Marker;
+int main() {
+    struct { int ring=3; } p;
+    bool guarded=true;
+    Marker flags[3]{};
+    std::vector<Marker> markers(p.ring);
+""" + reader + r"""
+    check_guard();
+    flags[1]={~0u,~0u,~0u,~0u};
+    for (int i=0;i<2;++i) {
+        try { check_guard(); return 1; }
+        catch (std::string &s) {
+            assert(s=="b128_guard_v1 rejected address" && progress.slot==1);
+        }
+    }
+    flags[2].x=1;
+    try { check_guard(); return 2; }
+    catch (std::string &s) {
+        assert(s=="corrupt rejection marker" && progress.slot==2);
+    }
+}
+"""
+    exe = tmp_path/"sticky"
+    subprocess.run(["c++","-std=c++17","-x","c++","-","-o",exe],
+                   input=program, text=True, check=True)
+    subprocess.run([exe], check=True)

@@ -96,10 +96,16 @@ def test_resume_after_store_interrupt_never_reopens_core(tmp_path, monkeypatch):
     symbol = "design"
     preset = Path(__file__).resolve().parents[1] / "config/default.json"
 
+    plan = tmp_path / "plan.json"
+    plan.write_text("{}")
+
     def inputs(*_):
         data = dict(knowledge_manifest={"controls": {}}, validation_order=[symbol],
                     candidates=[dict(symbol=symbol, frozen_ir=dict(waves_per_tg=1))])
-        return data, {symbol: tmp_path}, dict(queue=[symbol], dep_mode=2)
+        return data, {symbol: tmp_path}, dict(
+            queue=[symbol], dep_mode=2, plan=sha(plan),
+            model=online.model_id(), tools=online.tools(),
+        )
 
     class Space:
         base = dict(id="flat")
@@ -150,3 +156,6 @@ def test_resume_after_store_interrupt_never_reopens_core(tmp_path, monkeypatch):
     assert calls == ["core", "confirm", "store", "store"]
     assert sha(root / stages.FREEZE) == frozen == read(root / stages.WRITEBACK)["freeze_sha256"]
     assert summary["winner"] == "flat" and summary["writeback"]["selected"] == "serial"
+    ctx = read(root / "checkpoint.json")["context"]
+    assert ctx["source_guard"] == online.source_guard.VERSION
+    assert ctx["tools"] == summary["tools"] == online.tools()

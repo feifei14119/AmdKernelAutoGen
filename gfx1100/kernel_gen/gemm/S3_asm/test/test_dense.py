@@ -266,6 +266,8 @@ def test_linked_srd_and_oob_status(tmp_path):
     c = generate(p,tmp_path,count=1,schedules=["column"])["candidates"][-1]
     dump = _run([LLVM/"llvm-objdump","-d",c["candidate"][1]])
     audit_raw(dump,p)
+    with pytest.raises(ValueError,match="barrier"):
+        audit_raw(dump.replace("s_endpgm","s_barrier\n    s_endpgm"),p)
     for source,bad in (("0x31004000","0x21004000"),("B8A203C3","B8A203C2"),
                        ("E05C0000","E05C0004"),("084C","044A")):
         assert source in dump
@@ -535,3 +537,45 @@ def test_rotation_sweep_for_split_controls(m,n,k):
     assert len(offsets(lead))>2
     for tile in split:
         assert offsets(tile)==offsets(lead)
+
+
+@pytest.mark.parametrize("k", [256, 512, 1024, 2048])
+def test_optional_odd_strides(k):
+    from math import gcd
+    from S1_design.dense import HW
+    p = Problem(256,32768,k,"fp16","fp32",k+16,k,32776)
+    original = explore(p,64)
+    unit = 2 * (HW["line_bytes"] // 2)
+    previous = original
+    for budget in (0, 1, 2, 3, 10**12):
+        expanded = explore(p,64,odd_strides=budget)
+        assert expanded[:len(previous)] == previous
+        expected = list(original)
+        for step in list(range(3*unit,k,2*unit))[:budget]:
+            for base in original:
+                if base.stagger_k == unit:
+                    trial = replace(base,stagger_k=step)
+                    if trial not in expected:
+                        assert gcd(k,step) == unit
+                        expected.append(trial)
+        assert expanded == expected
+        previous = expanded
+    if k >= 1024:
+        assert any(t.stagger_k == 7*unit for t in expanded)
+    for trial in expanded[len(original):]:
+        trial.validate()
+        if not trial.wave_lds and not trial.relay:
+            replay_k(trial,"column",trial.group_m)
+
+
+def test_invalid_odd_strides(monkeypatch,tmp_path,capsys):
+    from S3_asm.dense import main
+    for bad in (-1, True, 1.5):
+        with pytest.raises(ValueError,match="odd_strides"):
+            explore(None,odd_strides=bad)
+    monkeypatch.setattr("sys.argv", ["dense","--mnk","128","128","128","--dtype",
+                                    "fp16","--out",str(tmp_path),"--odd-strides","-1"])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2 and "--odd-strides" in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())

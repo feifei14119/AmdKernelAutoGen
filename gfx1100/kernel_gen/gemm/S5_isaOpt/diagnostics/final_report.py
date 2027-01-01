@@ -223,6 +223,8 @@ def make(archive, plan, out, batch):
     checkpoint = archive / "evidence/checkpoint.json"
     lock = read(checkpoint)["context"].get("clock_lock") if checkpoint.exists() else None
     from S5_isaOpt.workpoint import AUTO, SHORT_AUTO
+    if "tools" in summary:
+        result["tools"] = summary["tools"]
     if "feedback_protocol" in summary:
         result["feedback_protocol"] = summary["feedback_protocol"]
     if "search_protocol" in summary:
@@ -308,6 +310,7 @@ def verify_result(folder, raw):
         require(
             original.get("search_protocol") == summary.get("search_protocol")
             and original.get("feedback_protocol") == summary.get("feedback_protocol")
+            and original.get("tools") == summary.get("tools")
             and original.get("writeback") == summary.get("writeback")
             and original["winner"] == summary["winner"]
             and sha(archive / "recommended.s") == sha(folder / "recommended.s"),

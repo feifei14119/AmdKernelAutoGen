@@ -48,6 +48,10 @@ def resources(p):
 
 def audit_raw(dump, p):
     """Check linked GFX11 MUBUF opcodes, SRD routing and exact byte counts."""
+    # A wave-local rejection jumps straight to the marker and exits.
+    # Any workgroup rendezvous would leave the surviving waves stranded.
+    if re.search(r"(?m)^\s*s_barrier", dump):
+        raise ValueError("wave-local address failure cannot bypass a barrier")
     lengths = sizes(p)
     seen = set()
     for i,n in enumerate(lengths):

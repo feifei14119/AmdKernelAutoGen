@@ -7,13 +7,15 @@ import os
 from pathlib import Path
 from statistics import median
 import subprocess
-from . import diversity, common as core, transfer, vmem, lds_sync, dispatch, ingress, schedule_panel
+from . import issue_pairs, diversity, common as core, transfer, vmem, lds_sync, dispatch, ingress, schedule_panel
 
 ROOT = Path(__file__).parent
 MATRIX = "v_wmma_f32_16x16x16_f16"
 
 
 def cases(pressure=False):
+    if pressure == "issue":
+        return [(key, split) for key, split, _ in issue_pairs.panel()]
     if pressure == "diversity":
         return [(key, "holdout") for key, _ in diversity.panel()]
     if pressure in (schedule_panel.NAME, schedule_panel.CONFIRM, schedule_panel.STORES):
@@ -145,6 +147,9 @@ def body(pattern):
         pattern = ""
     if pattern.startswith("vmem/"):
         yield from vmem.body(pattern)
+        pattern = ""
+    if pattern.startswith("issue/"):
+        yield from next(seq for key, _, seq in issue_pairs.panel() if key == pattern)
         pattern = ""
     if pattern.startswith("diversity/"):
         yield from dict(diversity.panel())[pattern]
@@ -398,6 +403,7 @@ def collect(out, waves, att, pressure=False):
     out.mkdir()
     (out / "loops.inc").write_text(generate(waves, pressure))
     exe = out / "bench"
+    host = ROOT / ("issue_pairs.hip" if pressure == "issue" else "mixed.hip")
     subprocess.run(
         [
             core.CORE / "bin/hipcc",
@@ -405,22 +411,24 @@ def collect(out, waves, att, pressure=False):
             "--offload-arch=gfx1100",
             "-I",
             out,
-            ROOT / "mixed.hip",
+            host,
             "-o",
             exe,
         ],
         check=True,
     )
-    subprocess.run([exe, out / "ticks"] + (["long"] if pressure else []), check=True)
+    subprocess.run([exe, out / "ticks"] + (["long"] if pressure and pressure != "issue" else []), check=True)
     results = dict(
         waves=waves,
         rows=analyze(out / "ticks", waves, pressure),
         iterations=[64, 192, 320] if pressure else [16, 40, 64],
         hashes={
             f.name: core.sha(f)
-            for f in [Path(__file__), ROOT / "mixed.hip", out / "loops.inc", exe, out / "ticks"]
+            for f in [Path(__file__), host, out / "loops.inc", exe, out / "ticks"]
         },
     )
+    if pressure == "issue":
+        results["hashes"]["issue_pairs.py"] = core.sha(ROOT / "issue_pairs.py")
     if pressure == "diversity":
         results["hashes"]["diversity.py"] = core.sha(ROOT / "diversity.py")
     if pressure in ("transfer", "unrolled", "execution", "publication", "unseen"):

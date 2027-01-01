@@ -655,13 +655,13 @@ def _compile(directory, plan, kind, text):
                 sched_mode="compiler" if kind=="hip" else 0, isa=_audit(co, plan, kind))
 
 
-def generate(problem, output, count=4, schedules=SCHEDULES):
+def generate(problem, output, count=4, schedules=SCHEDULES, *, odd_strides=0):
     """Write an auditable plan and S6-ready artifacts for every design."""
     output = Path(output).resolve()
     if output.exists() and any(output.iterdir()):
         raise ValueError(f"choose an empty output directory: {output}")
     output.mkdir(parents=True, exist_ok=True)
-    plans = explore(problem, count)
+    plans = explore(problem, count, odd_strides=odd_strides)
     if not plans or not schedules or len(set(schedules)) != len(schedules):
         raise ValueError("need legal plans and distinct schedules")
     manifest = dict(arch="gfx1100", abi=["A", "B", "C", "M", "N", "K", "lda", "ldb", "ldc"],
@@ -705,13 +705,17 @@ def main():
     parser.add_argument("--dtype", choices=("fp16", "bf16"), required=True)
     parser.add_argument("--output", choices=("fp32", "fp16", "bf16"), default="fp32")
     parser.add_argument("--layout", choices=("rcr","rrr"), default="rcr")
+    parser.add_argument("--odd-strides", type=int, default=0,
+                        help="extra odd two-line multipliers per base beyond --count (3, 5, ...; step < K)")
     parser.add_argument("--count", type=int, default=4)
     parser.add_argument("--schedules", nargs="+", choices=(*SCHEDULES, *PAIRED), default=SCHEDULES)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if args.odd_strides < 0:
+        parser.error("--odd-strides must be nonnegative")
     m, n, k = args.mnk
     problem = Problem(m, n, k, args.dtype, args.output, *(args.ld or (k, k if args.layout == "rcr" else n, n)), args.layout)
-    result = generate(problem, args.out, args.count, args.schedules)
+    result = generate(problem, args.out, args.count, args.schedules, odd_strides=args.odd_strides)
     print(args.out / "candidates.json", len(result["candidates"]), "compiled variants")
 
 

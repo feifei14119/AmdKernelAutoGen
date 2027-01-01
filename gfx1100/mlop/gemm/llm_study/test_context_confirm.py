@@ -135,3 +135,88 @@ def test_invalid_measurements_cannot_publish(tmp_path,monkeypatch,field):
     ("fp16","rcr",48,["hipblas","rocwmma","llama.cpp"])])
 def test_external_eligibility(dtype,layout,ldc,expected):
     assert c.external(dict(n=48,dtype=dtype,layout=layout,ldc=ldc))==expected
+
+
+@pytest.mark.parametrize("count", [1, 3, 6, 13])
+def test_predeclared_expansion(tmp_path, monkeypatch, count):
+    job, dest = tmp_path/"job", tmp_path/"context"
+    c.declare(job,dest)
+    setup(tmp_path, monkeypatch, count)
+    with pytest.raises(ValueError, match="declaration"):
+        c.confirm(job,dest,gpu=True)
+    with pytest.raises(ValueError, match="plan"):
+        c.confirm(job,tmp_path/"other",gpu=True,expand=True)
+    report = c.confirm(job,dest,gpu=True,expand=True)
+    n = min(count,2*c.search.FINALIST_LIMIT)
+    assert len(report["context"]["panels"])==n
+    assert set(report["context"]["field"])=={f"entry{i}" for i in range(n)}
+    assert c.confirm(job,dest,expand=True)==report
+
+
+def test_expanded_field_no_duplicate_votes():
+    rows = [dict(name=i,co_sha256=k) for i,k in enumerate("abacbdeffg")]
+    assert [r["name"] for r in c.extend_field(rows[:4][::-1],rows)]==[3,2,1,5,6,7]
+
+
+def test_no_expansion_after_external_failure(tmp_path, monkeypatch):
+    job, dest = tmp_path/"job", tmp_path/"context"
+    c.declare(job,dest)
+    setup(tmp_path, monkeypatch, 8)
+    with pytest.raises(FileExistsError):
+        c.declare(job,dest)
+    (job/"external").mkdir()
+    dump(job/"external/failure.json", {"verified":False})
+    with pytest.raises(ValueError, match="prior external"):
+        c.confirm(job,dest,gpu=True,expand=True)
+    assert not dest.exists()
+
+
+def test_extra_candidate_can_win_only_the_supplement(tmp_path, monkeypatch):
+    job, dest = tmp_path/"job", tmp_path/"context"
+    c.declare(job,dest)
+    setup(tmp_path, monkeypatch, 10)
+    original = (job/"search/summary.json").read_bytes()
+
+    def simulate(p,path,choices):
+        costs = {x["name"]:10 for x in choices}
+        costs["entry6"]=1
+        panel(path,p,choices,costs,24,c.external(p))
+
+    monkeypatch.setattr(c,"measure",simulate)
+    report = c.confirm(job,dest,gpu=True,expand=True)
+    assert report["winner"]=="entry6"
+    assert report["context"]["original"]=="entry3"
+    assert (job/"search/summary.json").read_bytes()==original
+    assert c.confirm(job,dest,expand=True)==report
+
+
+def test_wave_strata():
+    entries = [dict(name=str(i),co_sha256=str(i),candidate=[None]*4+[32*w])
+               for i,w in enumerate([4,4,1,2,1,8])]
+    field = c.cover_waves(entries[:2],entries)
+    assert [x["name"] for x in field] == ["0","1","2","3","5"]
+    assert [c.waves(x) for x in field] == [4,4,1,2,8]
+    with pytest.raises(ValueError,match="whole"):
+        c.waves(dict(candidate=[None]*4+[17]))
+
+
+def test_relative_tail_and_round_drift():
+    field = [dict(name=n,candidate=[None]*4+[32]) for n in ("a","b")]
+    samples = {"a":[9,9,9,90,90],"b":[10]*5}
+    score = c.stability(field,samples)
+    assert score["a"]["median_ratio"] == 1
+    assert score["a"]["p75_ratio"] == 9
+    assert score["b"]["p75_ratio"] == 10/9
+    assert score == c.stability(field,{n:[x*(i+1) for i,x in enumerate(seq)]
+                                       for n,seq in samples.items()})
+
+
+def test_wave_replay(tmp_path,monkeypatch):
+    job,dest = tmp_path/"job",tmp_path/"context"
+    c.declare(job,dest,expand="waves")
+    setup(tmp_path,monkeypatch,6)
+    with pytest.raises(ValueError,match="plan"):
+        c.confirm(job,dest,gpu=True,expand=True)
+    report = c.confirm(job,dest,gpu=True,expand="waves")
+    assert len(report["context"]["stability"]) == 6
+    assert c.confirm(job,dest,expand="waves") == report

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from time import time_ns
 import shutil
 from asm_opt.core import read, require, save, sha
-from S5_isaOpt import intervals, prefetch, workpoint, trace_policy
+from S5_isaOpt import intervals, prefetch, workpoint, trace_policy, source_guard
 from S5_isaOpt.diagnostics import position_report
 from S5_isaOpt.diagnostics.coverage_report import coverage, markdown, page
 from asm_opt.micro.screening import review
@@ -94,10 +94,19 @@ def replay_samples(root, symbol, panels, cfg, *, waves=4, selected=None, observe
                 )
 
 
+def verify_source(ctx, summary):
+    if "source_guard" not in ctx and "tools" not in summary:
+        return  # Legacy archives bind tools only in the checkpoint.
+    require(ctx.get("source_guard") == source_guard.VERSION
+            and isinstance(ctx.get("tools"), str) and len(ctx["tools"]) == 64
+            and summary.get("tools") == ctx["tools"], "source snapshot drift")
+
+
 def audit(root, raw=False):
     summary = read(root / "summary.json")
     job = read(root / "checkpoint.json")
     ctx = job["context"]
+    verify_source(ctx, summary)
     if "clock_lock" in ctx:
         from clock_control.lease import replay
         logs = list(root.glob("lock-*.jsonl"))
@@ -554,6 +563,7 @@ def publish(root, plan, external=False):
             stage = Path(tmp) / "audit"
             stage.mkdir()
             report(root, stage)
+            source_guard.check()
             stage.rename(archive)
         require(sha(archive / "summary.json") == sha(root / "summary.json"), "stale audit")
         if external and dest.exists():
@@ -563,6 +573,7 @@ def publish(root, plan, external=False):
         stage.mkdir()
         make(archive, plan, stage, "external" if external else run.name)
         verify(stage, raw=False)
+        source_guard.check()
         if external:
             stage.rename(dest)
         else:

@@ -19,7 +19,7 @@ from gpu_sim.profile import load
 from gpu_sim.api import model_id
 from asm_opt.micro import composite
 from asm_opt.preschedule import warm_start
-from . import workpoint, wmma, stages
+from . import source_guard, workpoint, wmma, stages
 from asm_opt_plugin.online_space import Space
 from S5_isaOpt.measure_core import ROOT
 from workflow.bundle import verify as verify_bundle
@@ -234,7 +234,7 @@ def run(plan, out, preset, device=0, overrides=None):
         cfg["store_protocol"] = stages.PROTOCOL
     else:
         cfg.pop("store_graph", None)
-    context.update(config=cfg)
+    context.update(config=cfg, source_guard=source_guard.VERSION)
     if state.exists():
         job = read(state)
         require(job["context"] == context, "changed online inputs, tools or policy")
@@ -260,6 +260,7 @@ def run(plan, out, preset, device=0, overrides=None):
         return audit(out, raw=True)[0]
 
     def checkpoint(name, result, t):
+        source_guard.check()
         if name.startswith("round-"):
             workpoint.verify_search(result, cfg)
             result["stage_seconds"] = monotonic() - t
@@ -286,6 +287,7 @@ def run(plan, out, preset, device=0, overrides=None):
         reference = _RegressionHost(workers, tmp, out, device)
 
         def ready(s):
+            source_guard.check()
             if s not in spaces:
                 # Keep the existing CPU cache and its eviction order.
                 if len(spaces) >= 3:
@@ -324,6 +326,7 @@ def run(plan, out, preset, device=0, overrides=None):
             if rnd and later.limit:
                 prepared, status = later.take(sp, n, fast, rnd, hist)
                 later.fill(records, task)
+            source_guard.check()
             result = evaluate(sp, hist, n, rnd, fast, ctx, prepared)
             if fresh:
                 result["stats"]["capture"] = fresh
@@ -434,10 +437,14 @@ def run(plan, out, preset, device=0, overrides=None):
                     env=dict(os.environ, HIP_VISIBLE_DEVICES=str(device)),
                 )
                 checkpoint(name, read(out / name), t)
+    source_guard.check()
+    require(tools() == context["tools"] and model_id() == context["model"]
+            and sha(plan) == context["plan"], "online inputs changed during search")
     save(
         out / "summary.json",
         dict(
             schema="core-online/1",
+            tools=context["tools"],
             **({"search_protocol": cfg["search_protocol"]} if "search_protocol" in cfg else {}),
             **({"feedback_protocol": cfg["feedback_protocol"]} if "feedback_protocol" in cfg else {}),
             dep_mode=context["dep_mode"],

@@ -182,12 +182,21 @@ template<class T, class O> int measure(Problem p, const std::vector<Candidate> &
     auto check_guard=[&] {
         if (!guarded) return;
         CHECK(hipMemcpy(markers.data(),flags,p.ring*sizeof(uint4),hipMemcpyDeviceToHost));
+        int first=-1;
         for (int i=0;i<p.ring;++i) {
             auto q=markers[i];
             if (q.x|q.y|q.z|q.w) {
-                progress.slot=i;
-                progress.fail("b128_guard_v1 rejected address",6,__LINE__);
+                // A partial marker in any slot makes attribution unsafe.
+                if ((q.x&q.y&q.z&q.w) != 0xffffffffu) {
+                    progress.slot=i;
+                    progress.fail("corrupt rejection marker",6,__LINE__);
+                }
+                if (first<0) first=i;
             }
+        }
+        if (first>=0) {
+            progress.slot=first;
+            progress.fail("b128_guard_v1 rejected address",6,__LINE__);
         }
     };
     // Keep all argument values and the pointer array alive until *both*

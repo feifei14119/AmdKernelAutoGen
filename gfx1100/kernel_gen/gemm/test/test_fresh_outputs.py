@@ -29,7 +29,9 @@ def test_fresh_all_stages(workspace, mode):
     args = dict(plan=src)
     clean.fresh(mode, preview=True)
     assert src.exists()
-    archive = clean.fresh(mode, inputs=args)
+    from S5_isaOpt import source_guard
+    with source_guard.observe(workspace):
+        archive = clean.fresh(mode, inputs=args)
     assert archived.read_text() == "keep"
     assert outside.read_text() == "123"
     assert args["plan"].read_text() == "explicit"

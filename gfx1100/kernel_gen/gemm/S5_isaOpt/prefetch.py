@@ -10,6 +10,7 @@ import signal
 from time import monotonic
 
 from asm_opt.core import digest, read, require, save, sha
+from . import source_guard
 
 MAX_RESULT = 32 << 20
 MAX_ADDRESS = 1536 << 20
@@ -119,6 +120,8 @@ def produce(path, plan, folder, context, symbol, n, fast, rnd=0, history=None, e
         rows, stats = prepare(space, n, fast)
     else:
         rows, stats = space.generate(history, rnd, n, seed(cfg, rnd), fast)
+    require(sha(plan) == context["plan"] and tools() == context["tools"]
+            and model_id() == context["model"], "stale prefetch inputs after generation")
     save(
         path,
         {
@@ -203,6 +206,7 @@ class FirstRound:
                 break
 
     def _start(self, task, evidence=None):
+        source_guard.check()
         symbol, history, rnd, n, fast = task
         key = task_key(self.context, task, digest(evidence) if evidence is not None else None)
         path = self.tmp / ("proposal-" + key + ".json")
@@ -265,8 +269,11 @@ class FirstRound:
                         "proof", "source", "binary", "plain_sha256", "confirmed"
                     }.intersection(row), "invalid proposal")
                     scratch.prove(row)
+            source_guard.check()
             space.controls.update(scratch.controls)
             return (rows, stats, duration), "hit"
+        except source_guard.SourceDrift:
+            raise
         except Exception:
             # Speculation is optional. Errors in the real build, device checks
             # or replayed serial search are handled outside this block.

@@ -261,7 +261,9 @@ def _wave_relays(plans):
             for t in tiles[i:i+width]]
 
 
-def explore(problem, count=4):
+def explore(problem, count=4, *, odd_strides=0):
+    if type(odd_strides) is not int or odd_strides < 0:
+        raise ValueError("odd_strides must be a nonnegative integer")
     if count < 1:
         raise ValueError("positive plan count required")
     plans = []
@@ -322,4 +324,20 @@ def explore(problem, count=4):
             width *= 2
         probes = first + local[:width] if sparse else local[:width] + first
         ranked = ranked[:16]+probes+ranked[16:]+local[width:]+rest
-    return ranked[:count]
+    selected = ranked[:count]
+    if odd_strides:
+        # Odd multipliers permute the same K starts on power-of-two rings.
+        two_lines = 2 * (HW["line_bytes"] // 2)
+        bases = [t for t in selected if t.stagger_k == two_lines]
+        seen = {t.symbol for t in selected}
+        for i in range(1, odd_strides + 1):
+            step = (2*i + 1) * two_lines
+            if not bases or step >= problem.k:
+                break
+            for base in bases:
+                trial = replace(base, stagger_k=step)
+                trial.validate()
+                if trial.symbol not in seen:
+                    selected.append(trial)
+                    seen.add(trial.symbol)
+    return selected

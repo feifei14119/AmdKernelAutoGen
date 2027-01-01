@@ -166,3 +166,13 @@ def test_cpu_lookahead_preserves_balanced_samples():
     clock.plan_next_input = hints.append
     assert measure(*args) == original
     assert hints == [x["seed"] for x in original[0][1:]] + [None]
+
+
+@pytest.mark.parametrize("bad", [
+    dict(settle_ms=1), dict(settle_ms=0), dict(warm_ms=float("inf")),
+    dict(gap_us=5000.5), dict(warmed=140.0), dict(copies=20.0),
+])
+def test_short_auto_never_accepts_an_extra_settle_or_invalid_clock_receipt(bad):
+    point = dict(gap_us=5000, warm_ms=1.2, copies=20, warmed=140)
+    with pytest.raises(ValueError):
+        wp.verify_cadence(point | bad, wp.SHORT_AUTO)

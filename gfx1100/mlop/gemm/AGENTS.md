@@ -156,6 +156,8 @@ python3 -B -m S3_asm.decode --mnk 1 8192 2048 --dtype bf16 --output bf16 \
   --layout rcr --ld 2048 2048 8192 --count 12 --out "$work/decode-example"
 ```
 
+可选扩展需在新批次提前声明。S3_asm/dense.py 的 `--odd-strides B` 接受非负整数，默认 0。保留 `--count` 原前缀，按 i 从 1 到 B，每轮为所有双缓存线 K 旋转基准追加 (2i+1) 倍步长，沿用相同调度集合，去重且步长达到 K 时停止。奇数倍保持二次幂 K 的起点集合和周期。
+
 ### 每一阶段必须核对的内容
 
 | 阶段 | 实际入口与输出 | 检查重点 |
@@ -379,6 +381,33 @@ python3 -B "$study/rematch.py" "$context/search" --rounds 24 "${extra[@]}" --out
 ```
 
 仅在执行第 5 节单题核验和第 7 节同场对照的代码块时临时使用 `job="$context"`。完整保存原 job 路径和两套证据，分别报告原结果、补充确认的额外测量数与结果、独立外部对照和内部回退审查。不要跨面板择快，不替换原 search 的摘要或直接发布补充输出。
+
+### 新批次预声明扩大补充确认
+
+当初筛与确认顺序反转、入围边界附近波动较大时，可为下一次独立实验预先扩大补充确认。先保留原失败及其全部面板。不得对已有 job 事后启用，不能重排已测外部结果。以下命令要求 job 尚不存在，声明时创建它，并绑定唯一的补充确认位置。
+
+```bash
+experiment=$(mktemp -d "$work/expanded.XXXXXXXX")
+job="$experiment/job"
+context="$experiment/context"
+mkdir "$context"
+python3 -B "$study/context_confirm.py" "$job" "$context/search" --declare-expanded
+```
+
+按第 4 节在已创建的 job 下新生成 compiled 和 search。保留普通 8 轮初筛及至多 4 名的 24 轮确认。此时不要对原确认赢家运行外部验收。随后执行
+
+```bash
+python3 -B "$study/context_confirm.py" "$job" "$context/search" --expand-screen --gpu
+python3 -B "$study/context_confirm.py" "$job" "$context/search" --expand-screen
+```
+
+补充确认保持原确认入场顺序，按 CO 摘要去重并保留首项。记其数量为 U。再按本批初筛排名顺延至多 U 个不同的合规汇编 CO。实际入围 G 至多为 2U，运行 G 个 24 轮候选槽轮换面板，使用全部样本中位数定胜者，同分按入场顺序。G 从 4 扩至 8 时，补充面板从 4 增至 8，汇编计时样本从 384 增至 1536，另有每面板 24 轮库对照及预热。以上均为新增预算。按上一小节的 rematch 命令只对已冻结的补充赢家独立验收一次，再执行第 5、7 节核验与同场对照。失败即保留，不能改用原确认赢家或更换面板。
+
+### 可选的 TG 波数分层确认
+
+在全新批次中，可将上一节的声明和两次确认参数分别换成 `--declare-waves`、`--expand-waves --gpu` 和 `--expand-waves`。保留扩大确认的全部前缀，按本批合规汇编初筛排名，为尚未覆盖的每种 TG 波数（线程数除以 32）追加首个不同 CO。追加 D 项后面板数 H=G+D，汇编计时样本为 24×H²。所有面板仍使用相同外库、预热和 24 轮协议。
+
+每轮将各汇编耗时除以同轮最快汇编耗时，汇总所有轮换的 24×H 个相对值，以升序第 18×H 个值（75 分位）最小者获胜，同分保留入场顺序。摘要记录每项波数、相对值中位数、75 分位、最大值和原始耗时中位数。该分数衡量同场相对稳定性，不能代替独立外部验收或第 7 节回退审查。禁止在同一批次切换选核规则。
 
 ## 8. 代码或指导修改后的双重回归
 
