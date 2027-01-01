@@ -5,9 +5,9 @@ import json
 import math
 import re
 import xml.etree.ElementTree as ET
-import statistics
 from pathlib import Path
 
+RESUMABLE = {"mlop"}
 GPU_GATES = {"peek", "mlop"}
 CPU = ("public", "workflow", "simulator", "mlop_cpu", "model_cpu")
 
@@ -86,7 +86,7 @@ python3 -B -m peekperf_regression
 bash S6_bench/external/build_ggml.sh
 python3 -B -m S6_bench.external.fixed --build-only
 python3 -B -m S6_bench.external.fixed --build-only --llama
-python3 -B "$3" "$study" "$2"
+python3 -B "$3" "$study" "$2" --gpu
 """),
     }
 
@@ -153,30 +153,32 @@ def _validate_peek(out):
         raise ValueError("missing core or external metric")
 
 
+def prepare_cases(gate, out):
+    from . import mlop
+    if gate not in RESUMABLE:
+        raise ValueError("unsupported checkpoint")
+    plans = mlop.budgets()
+    mlop.write(out / "budgets.json", plans)
+    return {f"case-{i:03d}": plan for i, plan in enumerate(plans, 1)}
+
+
+def check_case(gate, case, plan):
+    from . import mlop
+    if gate not in RESUMABLE or not (case / "complete.json").is_file():
+        raise ValueError("missing completion marker")
+    try:
+        return mlop.validate_case(case, plan)
+    except (OSError, KeyError, TypeError, IndexError, ArithmeticError, csv.Error, AttributeError) as exc:
+        raise ValueError(f"invalid MLOP case {case.name}") from exc
+
+
 def _validate_mlop(out):
-    with (out / "budgets.csv").open() as stream:
-        rows = list(csv.DictReader(stream))
-    expected = {r["problem_id"]: int(r["rounds"]) for r in rows}
-    reports = list(out.glob("case-*/*/external/summary.json"))
-    if not reports or len(reports) != len(rows) or len(expected) != len(rows):
-        raise ValueError("missing or duplicate cases")
-    for report in reports:
-        key = report.parents[1].name.rsplit("-", 1)[0]
-        panel = json.loads(report.read_text())
-        n = panel["ring"]
-        if (panel["clock"] != "auto" or panel["verified"] is not True
-                or type(n) is not int or n <= 0 or type(panel["warm"]) is not int
-                or panel["warm"] != ((127 + n) // n) * n
-                or panel["rounds"] != expected.pop(key) or not panel["device"]):
-            raise ValueError(f"bad MLOP protocol {key}")
-        arms = panel["arms"]
-        if not {"ours", "hipblas"} <= arms.keys():
-            raise ValueError("incomplete panel")
-        for arm in arms.values():
-            samples = arm["samples_us"]
-            if (len(samples) != panel["rounds"] or not all(map(_positive, samples))
-                    or statistics.median(samples) != arm["median_us"]):
-                raise ValueError(f"bad MLOP samples {key}")
+    from . import mlop
+    plans = mlop.budgets()
+    if mlop.data(out / "budgets.json") != plans or len(list(out.glob("case-*"))) != len(plans):
+        raise ValueError("changed budgets or partial reproduction")
+    for i, plan in enumerate(plans, 1):
+        check_case("mlop", out / f"case-{i:03d}", plan)
 
 
 def validate_output(gate, out: Path):
@@ -275,3 +277,33 @@ def _validate_public(out):
             or measured["count"] != sum(len(p["rows"]) for p in measured["panels"])):
         raise ValueError("incomplete schedule audit")
     _validate_simulator(report / "issue-ranking.json")
+
+
+def source_view(root, gate, *, comparison=False):
+    """Mount only the fixed-study implementation, never its historical delivery tree."""
+    if gate != "mlop":
+        return {}
+    gfx = Path("gfx1100")
+    gemm = gfx / "kernel_gen/gemm"
+    study = gfx / "mlop/gemm/llm_study"
+    bench = gemm / "S6_bench"
+    libs = [bench / "llama.cpp", bench / "rocWMMA"]
+    sources = [study / name for name in ("__init__.py", "rematch.py")]
+    sources += [bench / name for name in ("__init__.py", "external/fixed.py", "external/fixed.cpp",
+                "external/fixed_ggml.h", "pytorch/__init__.py", "pytorch/comparison.py")]
+    if comparison:
+        sources += [bench / "out/fixed-build", bench / "out/llama-hip/bin"]
+    else:
+        sources += [study / name for name in ("serial.py", "table.py", "search.py", "problems.csv",
+                                             "context_confirm.py")]
+        sources += [gemm / stage / name for stage in ("S1_design", "S2_hip", "S3_asm")
+                    for name in ("dense.py", "decode.py")]
+        sources += [gemm / name for name in ("S1_design/hw_profile/rx7900xtx.json",
+                    "S3_asm/__init__.py", "S3_asm/address_guard.py", "S3_asm/fixed_mode.py",
+                    "S3_asm/templates/descriptor.s.inc", "S6_bench/external/build_ggml.sh")]
+        for package in ("asm_opt", "gpu_sim"):
+            sources.extend(path.relative_to(root) for path in sorted((root / gfx / package).glob("*.py")))
+        sources += [libs[0] / name for name in ("CMakeLists.txt", "LICENSE", "cmake", "ggml",
+                                              "src", "include", "vendor", "licenses", "app")]
+        sources.append(libs[1] / "library/include")
+    return dict(sources=sources, revisions=libs)

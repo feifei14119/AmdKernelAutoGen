@@ -40,3 +40,28 @@ python3 -B -m harness --root /absolute/candidate review task-id /private/config.
 ```
 
 配置为 JSON 对象。authors 为开发者 ID 数组，reviewer 为不同的评审 ID，command 为可信评审服务的 argv，evidence 提供常数来源、反例、原始性能和失败摘要。评审程序从 stdin 接收单份 JSON，按 instruction 返回 decision、reviewer 和每个问题对应的理由。suites.holdout 和 suites.blind 分别为非空数组，每项提供 argv、input 和 expected 字符串（argv 为字符串数组）。在隔离的源码根目录运行 argv，stdin 传入 input，stdout 逐字节比较 expected。每个输入执行前即登记，同一验收库内相同非空输入（即使命令不同）不能再次用于盲测或留出。回归时使用普通开发测试。语义相同的变体须由验收者排除。开发者仅接收汇总。实验 ID 改变需重新审查。
+
+## 本地服务与远程访问
+
+第三阶段为 `5e9ee1e`。在可信工具目录运行以下示例。用相同的绝对 HARNESS_HOME。SQLite 队列仅在主机本地访问。远程终端通过 SSH 登录该主机，在相同目录执行 submit、job、cancel。不要在网络文件系统上共享数据库。
+
+```bash
+export HARNESS_HOME=$(mktemp -d)
+python3 -B -m harness submit examples/job.json
+systemd-run --user --unit=harness-worker --property=Restart=on-failure \
+  --working-directory="$PWD" --setenv=HARNESS_HOME="$HARNESS_HOME" \
+  /usr/bin/python3 -B -m harness serve "$PWD/examples/roles.json"
+python3 -B -m harness job inventory-demo
+# 取消未完成任务
+python3 -B -m harness cancel inventory-demo
+```
+
+无 systemd 时用前台 serve 或进程监管器，追加 --once 可只处理一步。跨注销运行需要主机启用长期用户服务。示例用两个本地角色检查真实 Git 清单和对象连通性。角色表由管理员部署，任务只能指定角色。普通角色在无网络只读副本内从 stdin 接收 role、objective、prompt、revision 和直接依赖的答案，stdout 返回包含 status、summary、tokens 的 JSON，可附 patch。服务不自动应用补丁。配置 gateway 为 true 时由可信宿主命令对接外部 AI，管理员须确保服务仅处理提交的上下文、准确计量且没有候选代码执行权限。请勿将未经授权的私有数据交给外部服务。验收步骤使用 role 为 gate，task 和 gate 指定已创建的验收任务和门。GPU 还需步骤 gpu 为 true 且服务传入 --gpu。任务执行成功不代替 check 的交付验收。
+
+预算字段 seconds、gpu_seconds、max_attempts、max_experiments、max_failures、max_tokens 分别控制总运行时间、GPU 步骤时间、每步尝试次数、总尝试次数、累计失败和令牌用量。服务端需同时限制单次模型调用，任务服务只能在收到用量后核算令牌预算。任务工作进程异常退出后由下一次 tick 核查 PID、启动时间、快照和证据，再决定是否重派。
+
+### 逐题恢复
+
+MLOP 运行在独立快照，使用受信起点中的预算声明。运行中可检查 HARNESS_HOME/checkpoints 下各运行 ID 的逐题清单。手动恢复使用 `python3 -B -m harness run TASK mlop --gpu --resume-id RUN_ID`。服务自动查找同一任务和源码最近的中断记录。保留整个证据库和先前快照，原始候选清单中的绝对路径仍指向原实验。已开始计时但没有封存的题需独立审查，禁止静默换用下一轮。
+
+交叉验证先用 `python3 -B -m harness.adapters.mlop_cross --archive ARCHIVE` 核对历史参考，再加 `--outputs OUTPUT --snapshot SNAPSHOT --out CROSS --gpu`，将标准输出重定向到独立 JSONL 文件。保留原始 S6 构建。省略 --gpu 可读取已完成的交叉面板。不要把仅离线核对参考的结果计为真机复现。

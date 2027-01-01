@@ -14,6 +14,8 @@ def cli():
                    "~/.local/state/AmdKernelAutoGen/harness"))
     p.add_argument("--root", type=Path, default=Path.cwd())
     sub = p.add_subparsers(dest="action", required=True)
+    from . import service
+    service.arguments(sub)
     sub.add_parser("queue")
     r = sub.add_parser("review")
     r.add_argument("key")
@@ -31,11 +33,14 @@ def cli():
             q.add_argument("--gpu", action="store_true")
         if action == "run":
             q.add_argument("gate")
+            q.add_argument("--resume-id")
     a = p.parse_args()
     home, root = a.home.expanduser().resolve(), a.root.resolve()
     if home.is_relative_to(root):
         raise ValueError("store evidence outside candidate")
     home.mkdir(mode=0o700, exist_ok=True, parents=True)
+    if a.action in ("serve", "submit", "job", "cancel"):
+        return service.cli(a, home, root)
     if a.action == "review":
         from . import review
         if a.config.resolve().is_relative_to(root):
@@ -70,7 +75,7 @@ def cli():
             raise ValueError("missing original source or plan")
         return core.execute(home, root, row["task"], row["gate"], a.gpu)
     if a.action == "run":
-        return core.execute(home, root, a.key, a.gate, a.gpu)
+        return core.execute(home, root, a.key, a.gate, a.gpu, resume_id=a.resume_id)
     report = core.status(home, root, a.key)
     if a.action == "check" and not report["ready"]:
         report["status"] = "blocked"
@@ -81,7 +86,7 @@ if __name__ == "__main__":
     try:
         result = cli()
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        if isinstance(result, dict) and result.get("status", "pass") != "pass":
+        if isinstance(result, dict) and result.get("status", "pass") not in {"pass", "pending", "running", "idle", "cancelled"}:
             sys.exit(1)
     except (RuntimeError, OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"harness: {exc}", file=sys.stderr)

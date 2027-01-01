@@ -7,7 +7,8 @@ import subprocess
 import uuid
 from pathlib import Path
 
-from . import evidence, resources, sandbox, snapshot
+from . import checkpoint, evidence, resources, sandbox, snapshot
+from .checkpoint import interrupted
 from .adapters import device, gfx1100
 
 PROJECTS = {"gfx1100": gfx1100}
@@ -110,7 +111,7 @@ def status(home, root, key):
     return dict(**info, task=key, results=results, experiments=ids, review=reviewed, ready=ok)
 
 
-def execute(home, root, key, gate, gpu=False):
+def execute(home, root, key, gate, gpu=False, resume_id=None):
     plan = load(home, key)
     info = scope(root, plan)
     project = PROJECTS[plan["project"]]
@@ -118,6 +119,8 @@ def execute(home, root, key, gate, gpu=False):
         raise ValueError("store evidence outside candidate")
     if info["dirty"] or gate not in info["required"]:
         raise ValueError("requires clean committed candidate and planned gate")
+    if resume_id is not None and gate not in project.RESUMABLE:
+        raise ValueError("gate does not support resume")
     is_gpu = gate in project.GPU_GATES
     if is_gpu and not gpu:
         raise ValueError("explicit --gpu required")
@@ -140,10 +143,13 @@ def execute(home, root, key, gate, gpu=False):
                                      submodules=is_gpu, writable=allowed)
             meta["snapshot"] = frozen
             command = sandbox.prepare(dest, out, requested, writable=writable,
-                                      inputs=device.inputs(gate), gpu=is_gpu)
+                                      inputs=device.inputs(gate), gpu=is_gpu,
+                                      **project.source_view(dest, gate))
             try:
                 with device.observe(folder) if is_gpu else nullcontext():
-                    yield dest, command
+                    with (checkpoint.watch(home, folder, key, gate, meta, project, dest, resume_id)
+                          if gate in project.RESUMABLE else nullcontext()):
+                        yield dest, command
             finally:
                 snapshot.verify(dest, frozen, writable=allowed)
                 if meta["tools"] != device.tools():

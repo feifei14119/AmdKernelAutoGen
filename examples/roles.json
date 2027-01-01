@@ -1,0 +1,4 @@
+{
+  "inventory": {"command":["python3","-B","-c","import json,sys,subprocess; q=json.load(sys.stdin); paths=subprocess.check_output(['git','ls-files','-z']).split(bytes([0])); print(json.dumps(dict(status='pass',summary=str(len(paths)-1)+' tracked files at '+q['revision'],tokens=0)))"]},
+  "check": {"command":["python3","-B","-c","import json,sys,subprocess; q=json.load(sys.stdin); subprocess.run(['git','fsck','--connectivity-only'],stdout=sys.stderr,check=True); print(json.dumps(dict(status='pass',summary='Connected objects. '+q['dependencies']['inventory']['summary'],tokens=0)))"]}
+}
