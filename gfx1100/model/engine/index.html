@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本地推理 · gfx1100</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:4vh 4vw;max-width:1340px;background:#f2f4f7;color:#18263a;font:15px/1.6 system-ui}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:24px}h1{font-size:24px;margin:0}h2{font-size:16px;margin:0}
+small,label,footer{color:#54657b;font-size:13px}main{display:grid;grid-template-columns:1fr 320px;gap:20px}
+section,aside{background:white;border:1px solid #dfe4eb;border-radius:18px;padding:22px;min-width:0}
+aside{align-self:start}button,select,textarea{font:inherit;border:1px solid #d5dde6;border-radius:10px;padding:10px 14px;background:white;color:inherit}
+button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.94)}button:disabled{opacity:.55;cursor:wait}
+.primary{background:#15584f;color:white;border:0}aside button,select,input,textarea{width:100%}
+aside button{margin-top:15px}label{display:block;margin:22px 0 7px}
+#log{height:49vh;overflow:auto;padding:14px 0}#empty{text-align:center;margin:14vh auto;color:#627289}
+#empty b{font-size:22px;color:#213348}textarea{resize:vertical;display:block;margin:10px 0}
+#status{color:#125c51;background:#eaf6f2;padding:12px;border-radius:9px;overflow-wrap:anywhere}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 16px;border-radius:14px;max-width:88%;background:#f1f4f8;width:fit-content;margin:14px 0}
+.user{background:#e0f3ee;margin-left:auto}input{accent-color:#15584f}code{letter-spacing:1px;color:#15584f}
+@media(max-width:800px){main{grid-template-columns:1fr}aside{grid-row:1}#log{height:36vh}#empty{margin:6vh auto}section,aside{padding:15px}}
+</style>
+<header><h1>本地推理工作台</h1><code>gfx1100 / CPU Golden</code></header>
+<main><section><div class="row"><h2>生成记录</h2><button id="clear">清空</button></div>
+<div id="log"><div id="empty"><b>从一句话开始</b><p>加载模型后，输入提示词或试试下面的例子。</p>
+<button id="example">The capital of France is</button></div></div>
+<textarea id="prompt" rows="3" placeholder="输入问题或待续写的文本"></textarea>
+<footer><span>独立请求 · Ctrl + Enter 发送</span><button class="primary" id="send" disabled>生成 →</button></footer></section>
+<aside><h2>推理设置</h2><label for="model">模型</label>
+<select id="model"><option>Qwen2.5-0.5B</option><option>Llama-3.2-1B</option></select>
+<label for="backend">推理后端</label>
+<select id="backend"><option value="gpu">GPU · BF16 · HIP Graph</option><option value="cpu">CPU Golden · FP32</option></select>
+<button id="load" class="primary">加载模型</button><p id="status" role="status">尚未加载</p>
+<label for="limit" class="row">最多生成 <span id="count">64 tokens</span></label>
+<input type="range" id="limit" min="1" max="384" value="64">
+<p><small>输入上限 128 tokens，含模板。基础模型适合续写，Instruct 适合问答。若缺少 Llama 基础权重，将加载本地 Instruct 并显示实际版本。</small></p>
+<small>相同提示词与贪心解码。切换后端后重新加载，保留生成记录以便对照。</small></aside></main>
+<script>
+const $=id=>document.getElementById(id)
+let loaded=false
+function message(text,user=false){
+ $('empty').hidden=true
+ const el=document.createElement('div')
+ el.className=user?'msg user':'msg'
+ el.textContent=text
+ $('log').append(el);$('log').scrollTop=$('log').scrollHeight
+}
+async function run(load){
+ const text=$('prompt').value
+ if(!load&&!text.trim())return
+ for(const id of ['load','send','model','backend'])$(id).disabled=true
+ $('status').textContent=load?'正在加载…':'正在生成…'
+ if(load)loaded=false
+ try{
+ const response=await fetch(load?'/load':'/generate',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({backend:$('backend').value,model:$('model').value,text,limit:$('limit').value})})
+ const data=await response.json()
+ if(!response.ok)throw Error(data.error)
+ loaded=true
+ $('status').textContent=data.model+' · '+data.backend.toUpperCase()+' 已加载'
+ if(!load){message(text,true);message(data.backend.toUpperCase()+' · '+data.model+' · '+data.tokens+' tokens\n'+(data.text||'已生成结束符'))}
+ }catch(e){$('status').textContent=e.message}
+ finally{$('load').disabled=$('backend').disabled=$('model').disabled=false;$('send').disabled=!loaded}
+}
+$('load').onclick=()=>run(true)
+$('send').onclick=()=>run(false)
+$('prompt').onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter')$('send').click()}
+$('example').onclick=()=>$('prompt').value=$('example').textContent
+$('limit').oninput=()=>$('count').textContent=$('limit').value+' tokens'
+$('backend').onchange=$('model').onchange=()=>{loaded=false;$('send').disabled=true;$('status').textContent='请加载所选模型'}
+$('clear').onclick=()=>{document.querySelectorAll('.msg').forEach(x=>x.remove());$('empty').hidden=false}
+</script></html>
