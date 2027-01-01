@@ -104,7 +104,10 @@ def status(home, root, key):
             ids[gate] = row["id"]
             results[gate] = verdict(PROJECTS[plan["project"]], row, current_tools)
     ok = bool(results) and not info["dirty"] and all(x == "pass" for x in results.values())
-    return dict(**info, task=key, results=results, experiments=ids, ready=ok)
+    from . import review
+    reviewed = not info["changed"] or review.accepted(home, key, info, ids)
+    ok = ok and reviewed
+    return dict(**info, task=key, results=results, experiments=ids, review=reviewed, ready=ok)
 
 
 def execute(home, root, key, gate, gpu=False):

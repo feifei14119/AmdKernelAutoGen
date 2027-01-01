@@ -15,6 +15,9 @@ def cli():
     p.add_argument("--root", type=Path, default=Path.cwd())
     sub = p.add_subparsers(dest="action", required=True)
     sub.add_parser("queue")
+    r = sub.add_parser("review")
+    r.add_argument("key")
+    r.add_argument("config", type=Path)
     for command in ("freeze", "worktree", "inspect"):
         q = sub.add_parser(command)
         q.add_argument("name")
@@ -33,6 +36,11 @@ def cli():
     if home.is_relative_to(root):
         raise ValueError("store evidence outside candidate")
     home.mkdir(mode=0o700, exist_ok=True, parents=True)
+    if a.action == "review":
+        from . import review
+        if a.config.resolve().is_relative_to(root):
+            raise ValueError("private config must be outside candidate")
+        return review.inspect(home, root, a.key, json.loads(a.config.read_text()))
     if a.action == "queue":
         return resources.waiting()
     if a.action == "worktree":

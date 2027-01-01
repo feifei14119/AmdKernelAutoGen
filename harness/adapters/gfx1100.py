@@ -14,7 +14,7 @@ CPU = ("public", "workflow", "simulator", "mlop_cpu", "model_cpu")
 
 def impact(paths: list[str]) -> list[str]:
     # Unknown changes (including policy and harness edits) fail toward full coverage.
-    gates = set()
+    gates = {"metamorphic"} if paths else set()
     for path in paths:
         parts = Path(path).parts
         if ".." in parts:
@@ -52,6 +52,7 @@ study="$1/mlop/gemm/llm_study"
 """ + body, "gemm", str(gfx), str(out), str(Path(__file__).resolve().with_name("mlop.py"))]
 
     return {
+        "metamorphic": ["python3", "-B", str(Path(__file__).resolve().with_name("metamorphic.py")), str(root), str(out)],
         "public": ["bash", "-euo", "pipefail", "-c", """
 export PYTEST_ADDOPTS='--color=no'
 bash "$1/test/check_generalization.sh" "$2/public-report" | tee "$2/public.log"
@@ -179,6 +180,9 @@ def _validate_mlop(out):
 
 
 def validate_output(gate, out: Path):
+    if gate == "metamorphic":
+        from . import metamorphic
+        return metamorphic.validate(out)
     try:
         if gate == "peek":
             _validate_peek(out)

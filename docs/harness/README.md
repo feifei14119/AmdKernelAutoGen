@@ -30,3 +30,13 @@ python3 -B -m harness queue
 worktree 返回 detached HEAD 开发目录。freeze 只取指定提交，inspect 重新核对源文件、索引、子模块与清单。运行门时另建快照。GPU 门和 GPU 重放均需显式传入 `--gpu`。仅使用 AUTO，监测发现冲突时应排查其他用户或服务，不要修改频率设置。短时干扰可能落在两次采样之间。
 
 同一用户、同一主机 /tmp 中的队列协调所有证据目录。queue 仅显示等待票据。CPU 和编译可并行，独占请求排队后阻止新的共享任务插队。进程退出释放内核锁。外部程序不会自动加入队列。隔离面向受管理的本地开发，无法抵御拥有宿主账户权限的攻击者或 GPU 驱动漏洞。保存原始失败副本，清理前先归档对应实验及其输出。
+
+## 独立泛化审查
+
+第二阶段为 `ef1b2dc`。候选与任务基线不同会自动追加 metamorphic 门并要求独立审查。由可信验收账户创建任务、保存私有输入和调用评审服务。不要向开发者开放该账户、原始实验目录或同权限 shell。使用独立的、没有开发上下文的 AI 进程。可信管理员负责核实身份和命令来源，身份字符串本身无法证明独立性。
+
+```bash
+python3 -B -m harness --root /absolute/candidate review task-id /private/config.json
+```
+
+配置为 JSON 对象。authors 为开发者 ID 数组，reviewer 为不同的评审 ID，command 为可信评审服务的 argv，evidence 提供常数来源、反例、原始性能和失败摘要。评审程序从 stdin 接收单份 JSON，按 instruction 返回 decision、reviewer 和每个问题对应的理由。suites.holdout 和 suites.blind 分别为非空数组，每项提供 argv、input 和 expected 字符串（argv 为字符串数组）。在隔离的源码根目录运行 argv，stdin 传入 input，stdout 逐字节比较 expected。每个输入执行前即登记，同一验收库内相同非空输入（即使命令不同）不能再次用于盲测或留出。回归时使用普通开发测试。语义相同的变体须由验收者排除。开发者仅接收汇总。实验 ID 改变需重新审查。
