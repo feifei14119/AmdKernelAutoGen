@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>asm_opt · 调度分析</title>
+<style>
+body{font:15px system-ui;background:#101922;color:#dce9ec;margin:3vw}h1,h2{color:#87dec5}
+select,button,input{background:#203647;color:white;padding:7px;max-width:80vw}
+pre,section{overflow:auto;background:#172735;padding:12px;max-height:42vh}
+.bar{display:inline-block;position:absolute;height:20px;background:#388f9d;border:1px solid #122}
+.track{position:relative;height:23px;min-width:1100px}button:hover,.bar:hover{background:#df975b}
+</style><h1>asm_opt · 调度分析</h1><div id="summary"></div>
+<h2>静态顺序与约束</h2><select id="variant"></select> 指令 ID <input type=number min=0 id="iid" value=0>
+<pre id="info"></pre><section id="order"></section>
+<h2>ATT · 发射与停顿（解码刻度）</h2>
+<div id="tracks"></div>
+<h2>验证、计时（μs）与配对样本</h2><pre id="results"></pre>
+<h2>搜索覆盖与拒绝原因</h2><pre id="coverage"></pre>
+<script>
+const d=__PAYLOAD__,r=d.report,g=d.graph,$=id=>document.getElementById(id);
+function show(el,x){el.textContent=JSON.stringify(x,null,2)}
+$('summary').textContent=[r.manifest.symbol,r.manifest.target,'待测 '+r.pending.length,'终止 '+r.stopped].join(' · ');
+for(let k of ['baseline',...Object.keys(d.archive)])$('variant').add(new Option(k,k));
+function inspect(){let i=+$('iid').value;show($('info'),{instruction:g.code[i],mapping:d.mapping[i],edges:g.edges.filter(e=>e.src===i||e.dst===i),wait:g.waits[i]})}
+function select(i){$('iid').value=i;inspect()}
+function order(){const v=d.archive[$('variant').value],o=$('order');o.replaceChildren();
+if(v){let p=document.createElement('pre');show(p,{proposal:v.actions,prediction:v.prediction});o.append(p)}
+for(let [j,i] of (v?v.order:g.code.map(x=>x.id)).entries()){
+let b=document.createElement('button');b.textContent=j+' ← '+i+' '+g.code[i].text;
+if(i!==j)b.style.color='#ffba85';b.onclick=()=>select(i);o.append(b,document.createElement('br'))}}
+$('variant').onchange=order;$('iid').oninput=inspect;inspect();order();
+for(const [key,t] of Object.entries(d.traces)){
+let s=document.createElement('select'),p=document.createElement('p'),a=document.createElement('section');
+p.textContent=key+' · '+t.complete+' waves';$('tracks').append(p,s,a);
+t.waves.forEach((w,i)=>s.add(new Option(w.wave,i)));
+s.onchange=()=>{a.replaceChildren();let events=t.waves[+s.value].events,start=events[0].issue-events[0].stall;
+let span=events.at(-1).issue+events.at(-1).duration-start||1;
+for(let e of events){let line=document.createElement('div');line.className='track';
+for(let [x,n,c] of [[e.issue-e.stall,e.stall,'#bc755d'],[e.issue,Math.max(1,e.duration-e.stall),'#388f9d']]){
+if(!n)continue;let b=document.createElement('span');b.className='bar';b.style.left=100*(x-start)/span+'%';
+b.style.width=Math.max(.15,100*n/span)+'%';b.style.background=c;
+b.title=JSON.stringify(e);b.onclick=()=>select(e.id);line.append(b)}
+line.title=e.text;a.append(line)}};if(t.complete)s.onchange()}
+if(!Object.keys(d.traces).length)$('tracks').textContent='未采集';
+show($('results'),[r.attempts,r.comparisons]);show($('coverage'),[r.coverage,r.rejected,r.probes]);
+</script></html>

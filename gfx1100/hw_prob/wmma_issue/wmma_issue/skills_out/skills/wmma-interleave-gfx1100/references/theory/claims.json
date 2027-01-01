@@ -1,0 +1,1006 @@
+{
+ "schema": "wmma-claims/1",
+ "target": "gfx1100",
+ "claims": [
+  {
+   "id": "operands.lane_replication",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "wave32 的 A/B 在 lane 0–15 与 16–31 之间复制",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    },
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 120,
+     "section": "4.6.9"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "operands.fp16_width",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "FP16 的 A/B/C/D 在 wave32 中各占 8 VGPR",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    }
+   ],
+   "verify": "assembler",
+   "asm": {
+    "accept": [
+     "v_wmma_f32_16x16x16_f16 v[64:71], v[8:15], v[24:31], v[64:71]"
+    ],
+    "reject": [
+     "v_wmma_f32_16x16x16_f16 v[64:67], v[8:15], v[24:31], v[64:67]"
+    ]
+   }
+  },
+  {
+   "id": "operands.iu8_width",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "IU8 的 A/B 各占 4 VGPR",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    }
+   ],
+   "verify": "assembler",
+   "asm": {
+    "accept": [
+     "v_wmma_i32_16x16x16_iu8 v[64:71], v[8:11], v[24:27], v[64:71]"
+    ]
+   }
+  },
+  {
+   "id": "operands.iu4_width",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "IU4 的 A/B 各占 2 VGPR",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    }
+   ],
+   "verify": "assembler",
+   "asm": {
+    "accept": [
+     "v_wmma_i32_16x16x16_iu4 v[64:71], v[8:9], v[24:25], v[64:71]"
+    ]
+   }
+  },
+  {
+   "id": "operands.no_paging",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "gfx1100 没有 VGPR MSB 分页",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    }
+   ],
+   "verify": "assembler",
+   "asm": {
+    "accept": [
+     "v_mov_b32 v255, 0"
+    ],
+    "reject": [
+     "v_mov_b32 v256, 0",
+     "s_set_vgpr_msb 0"
+    ]
+   }
+  },
+  {
+   "id": "operands.shape",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "gfx1100 不支持 gfx1250 的 16x16x32 F16 WMMA",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    }
+   ],
+   "verify": "assembler",
+   "asm": {
+    "reject": [
+     "v_wmma_f32_16x16x32_f16 v[64:71], v[8:15], v[24:31], v[64:71]"
+    ]
+   }
+  },
+  {
+   "id": "execution.native_waits",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "gfx1100 接受原生 vmcnt/lgkmcnt/vscnt/depctr 等待",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    }
+   ],
+   "verify": "assembler",
+   "asm": {
+    "accept": [
+     "s_waitcnt vmcnt(0) lgkmcnt(0)",
+     "s_waitcnt_vscnt null, 0",
+     "s_waitcnt_depctr depctr_va_vdst(0)"
+    ]
+   }
+  },
+  {
+   "id": "execution.no_sched_mode",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "gfx1100 不支持 WAVE_SCHED_MODE 寄存器",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    },
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 48,
+     "section": "3.4"
+    },
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 53,
+     "section": "3.4.8"
+    }
+   ],
+   "verify": "hw",
+   "asm": {
+    "reject": [
+     "s_setreg_imm32_b32 hwreg(HW_REG_WAVE_SCHED_MODE, 0, 2), 2"
+    ]
+   },
+   "evidence": {
+    "status": "contradicted",
+    "cases": [
+     "execution.sched_mode_encoding"
+    ],
+    "note": "保留原结论。原 asm.reject 只验证 LLVM 不识别 HW_REG_WAVE_SCHED_MODE 名称，不能证明硬件没有 SCHED_MODE。新手册明确列出编号 26；本机数字编码可汇编。此处是原理论解释被手册/编码证据纠正，不是重测旧 hazard。旧 entry_mode=0xffffffff 是占位值。"
+   }
+  },
+  {
+   "id": "execution.att_issue",
+   "topic": "execution",
+   "doc": "measurement-method.md",
+   "statement": "ATT time + stall 表示 successful issue time，duration 不能直接当作发射时间",
+   "sources": [
+    {
+     "path": "rdna3-sources.md"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "operands.base_forms",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "六种基础 WMMA 均为 16×16×16，使用 VOP3P；__c0 是工程的 C 常量变体。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 120,
+     "section": "4.6.9"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "operands.inline_c",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "WMMA 的 A/B 使用 VGPR，只有 C 支持 inline constant；16 位 C 常量复制到两个半字。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 120,
+     "section": "4.6.9"
+    }
+   ],
+   "verify": "assembler",
+   "asm": {
+    "accept": [
+     "v_wmma_f32_16x16x16_f16 v[64:71], v[8:15], v[24:31], 0"
+    ],
+    "reject": [
+     "v_wmma_f32_16x16x16_f16 v[64:71], 0, v[24:31], v[64:71]"
+    ]
+   }
+  },
+  {
+   "id": "operands.opsel",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "16 位输出 WMMA 的 OPSEL[2] 选择 C 读取及 D 写入的同一半字；OPSEL[0:1] 不用于该选择。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 112,
+     "section": "4.6.5"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "operands.integer_sign",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "IU8/IU4 的 NEG[0:1] 指示 A/B 输入有符号或无符号，结果为 I32。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 120,
+     "section": "4.6.9"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "operands.rounding",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "浮点 WMMA 只支持 round-to-nearest-even，且不产生 ALU exception。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 120,
+     "section": "4.6.9"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "execution.sched_mode_encoding",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "本机 LLVM 接受 SCHED_MODE 的数字 hwreg(26,0,2) 编码；是否改变检查行为需上机另测。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 48,
+     "section": "3.4"
+    }
+   ],
+   "verify": "assembler",
+   "asm": {
+    "accept": [
+     "s_getreg_b32 s50, hwreg(26, 0, 2)",
+     "s_setreg_imm32_b32 hwreg(26, 0, 2), 0"
+    ]
+   }
+  },
+  {
+   "id": "execution.sched_mode_definition",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "SCHED_MODE.DEP_MODE[1:0]：0 正常检查，1 expert，2 仅禁用 VA_VDST，3 保留。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 53,
+     "section": "3.4.8"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "execution.issue_gather_execute",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "SQ 发射后先进入 GPR 读取 FIFO/operand gathering；收齐源后才执行，同类指令按序执行。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 31,
+     "section": "1.4.1"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "execution.wmma_valu_resource",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "WMMA 使用 VALU 的 DOT 数学资源；手册不允许它与 TRANS32 等 VALU 运算共执行。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 120,
+     "section": "4.6.9"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "execution.issue_arbitration",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "VALU、SALU/SMEM、VMEM（含 LDS）等指令类型分别仲裁，峰值发射能力受资源冲突限制。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 206,
+     "section": "5.1.1–5.1.2"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "execution.internal_instructions",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "S_NOP、S_WAITCNT 等为 wave 内部指令，不能按普通 SALU 的发射资源处理。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 206,
+     "section": "5.1.1"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "execution.wmma_f16_iu8_cycles",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "手册列 WMMA F16/IU8 为 32 issue cycles（wave32/wave64）。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 124,
+     "section": "4.6.10"
+    }
+   ],
+   "verify": "hw",
+   "evidence": {
+    "status": "unverified",
+    "cases": [
+     "raw/wmma_steady.json.gz",
+     "raw/wmma_convergence_v2.json.gz"
+    ],
+    "note": "现有 wmma_steady 的使用 VGPR C 的裸间隔为 F16/BF16/IU8 17、IU4 18 ATT cycles，C=0 变体分别为 16、17。手册 issue cycles 与 SQ 缓冲后的 ATT 发射间隔、时钟及芯片修订尚未对齐，且没有成功的单 wave 隔离对照，不能直接判定矛盾或换算倍频。保留数字但不写入模型参数。"
+   }
+  },
+  {
+   "id": "execution.wmma_iu4_cycles",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "手册列 WMMA IU4 为 16 issue cycles（wave32/wave64）。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 124,
+     "section": "4.6.10"
+    }
+   ],
+   "verify": "hw",
+   "evidence": {
+    "status": "unverified",
+    "cases": [
+     "raw/wmma_steady.json.gz",
+     "raw/wmma_convergence_v2.json.gz"
+    ],
+    "note": "现有 wmma_steady 的使用 VGPR C 的裸间隔为 F16/BF16/IU8 17、IU4 18 ATT cycles，C=0 变体分别为 16、17。手册 issue cycles 与 SQ 缓冲后的 ATT 发射间隔、时钟及芯片修订尚未对齐，且没有成功的单 wave 隔离对照，不能直接判定矛盾或换算倍频。保留数字但不写入模型参数。"
+   }
+  },
+  {
+   "id": "execution.f64_cycles_32",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "手册该节将 wave32 F64 运算描述为 32 cycles。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 123,
+     "section": "4.6.10"
+    }
+   ],
+   "verify": "hw",
+   "evidence": {
+    "status": "unverified",
+    "cases": [
+     "raw/calibration_v2.json.gz"
+    ],
+    "note": "两处手册分别写 32 与 16，另有 §4.6.10.3 fuse 降速。当前只有 ATT 发射/等待观测，未读 fuse、未完成执行时钟映射，不把其中一项认定为本机固有执行占用。"
+   }
+  },
+  {
+   "id": "execution.f64_cycles_16",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "手册该节将 wave32 F64 运算描述为 16 cycles。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 207,
+     "section": "5.1.2"
+    }
+   ],
+   "verify": "hw",
+   "evidence": {
+    "status": "unverified",
+    "cases": [
+     "raw/calibration_v2.json.gz"
+    ],
+    "note": "两处手册分别写 32 与 16，另有 §4.6.10.3 fuse 降速。当前只有 ATT 发射/等待观测，未读 fuse、未完成执行时钟映射，不把其中一项认定为本机固有执行占用。"
+   }
+  },
+  {
+   "id": "dep.wmma_da",
+   "topic": "dep",
+   "doc": "wmma-hazards.md",
+   "statement": "WMMA D→A：插入 1 条 V_NOP 或无关 VALU 足以满足手册软件间隔。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 122,
+     "section": "4.6.9.1"
+    }
+   ],
+   "verify": "hw",
+   "fact": {
+    "kind": "hazard",
+    "wmma": "*",
+    "test": "da",
+    "max": 1
+   },
+   "evidence": {
+    "status": "confirmed",
+    "cases": [
+     "wmma_hazard.json/launch/*/da"
+    ],
+    "note": "只适用于当前 wave32、寄存器布局及已存储两端 DWORD；ref/stale 敏感且 ref 稳定。D→B 实测 0 不推翻手册的保守上限 1。旧 launch 模式没有真实读回，不能将旧数据写成 mode2。"
+   }
+  },
+  {
+   "id": "dep.wmma_db",
+   "topic": "dep",
+   "doc": "wmma-hazards.md",
+   "statement": "WMMA D→B：插入 1 条 V_NOP 或无关 VALU 足以满足手册软件间隔。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 122,
+     "section": "4.6.9.1"
+    }
+   ],
+   "verify": "hw",
+   "fact": {
+    "kind": "hazard",
+    "wmma": "*",
+    "test": "db",
+    "max": 1
+   },
+   "evidence": {
+    "status": "confirmed",
+    "cases": [
+     "wmma_hazard.json/launch/*/db"
+    ],
+    "note": "只适用于当前 wave32、寄存器布局及已存储两端 DWORD；ref/stale 敏感且 ref 稳定。D→B 实测 0 不推翻手册的保守上限 1。旧 launch 模式没有真实读回，不能将旧数据写成 mode2。"
+   }
+  },
+  {
+   "id": "dep.wmma_dc",
+   "topic": "dep",
+   "doc": "wmma-hazards.md",
+   "statement": "WMMA D→C：正常模式由硬件处理依赖，不要求额外软件间隔；可能有停顿。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 122,
+     "section": "4.6.9.1"
+    }
+   ],
+   "verify": "hw",
+   "fact": {
+    "kind": "hazard",
+    "wmma": "*",
+    "test": "dc",
+    "max": 0
+   },
+   "evidence": {
+    "status": "confirmed",
+    "cases": [
+     "wmma_hazard.json/launch/*/dc"
+    ],
+    "note": "只适用于当前 wave32、寄存器布局及已存储两端 DWORD；ref/stale 敏感且 ref 稳定。D→B 实测 0 不推翻手册的保守上限 1。旧 launch 模式没有真实读回，不能将旧数据写成 mode2。"
+   }
+  },
+  {
+   "id": "dep.wmma_d_valu0",
+   "topic": "dep",
+   "doc": "wmma-hazards.md",
+   "statement": "WMMA D→VALU 首 DWORD：正常模式由硬件处理依赖，不要求额外软件间隔；可能有停顿。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 122,
+     "section": "4.6.9.1"
+    }
+   ],
+   "verify": "hw",
+   "fact": {
+    "kind": "hazard",
+    "wmma": "*",
+    "test": "d_valu0",
+    "max": 0
+   },
+   "evidence": {
+    "status": "confirmed",
+    "cases": [
+     "wmma_hazard.json/launch/*/d_valu0"
+    ],
+    "note": "只适用于当前 wave32、寄存器布局及已存储两端 DWORD；ref/stale 敏感且 ref 稳定。D→B 实测 0 不推翻手册的保守上限 1。旧 launch 模式没有真实读回，不能将旧数据写成 mode2。"
+   }
+  },
+  {
+   "id": "dep.wmma_d_valun",
+   "topic": "dep",
+   "doc": "wmma-hazards.md",
+   "statement": "WMMA D→VALU 末 DWORD：正常模式由硬件处理依赖，不要求额外软件间隔；可能有停顿。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 122,
+     "section": "4.6.9.1"
+    }
+   ],
+   "verify": "hw",
+   "fact": {
+    "kind": "hazard",
+    "wmma": "*",
+    "test": "d_valuN",
+    "max": 0
+   },
+   "evidence": {
+    "status": "confirmed",
+    "cases": [
+     "wmma_hazard.json/launch/*/d_valuN"
+    ],
+    "note": "只适用于当前 wave32、寄存器布局及已存储两端 DWORD；ref/stale 敏感且 ref 稳定。D→B 实测 0 不推翻手册的保守上限 1。旧 launch 模式没有真实读回，不能将旧数据写成 mode2。"
+   }
+  },
+  {
+   "id": "dep.wmma_va",
+   "topic": "dep",
+   "doc": "wmma-hazards.md",
+   "statement": "WMMA VALU→A：正常模式由硬件处理依赖，不要求额外软件间隔；可能有停顿。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 122,
+     "section": "4.6.9.1"
+    }
+   ],
+   "verify": "hw",
+   "fact": {
+    "kind": "hazard",
+    "wmma": "*",
+    "test": "va",
+    "max": 0
+   },
+   "evidence": {
+    "status": "confirmed",
+    "cases": [
+     "wmma_hazard.json/launch/*/va"
+    ],
+    "note": "只适用于当前 wave32、寄存器布局及已存储两端 DWORD；ref/stale 敏感且 ref 稳定。D→B 实测 0 不推翻手册的保守上限 1。旧 launch 模式没有真实读回，不能将旧数据写成 mode2。"
+   }
+  },
+  {
+   "id": "dep.wmma_vb",
+   "topic": "dep",
+   "doc": "wmma-hazards.md",
+   "statement": "WMMA VALU→B：正常模式由硬件处理依赖，不要求额外软件间隔；可能有停顿。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 122,
+     "section": "4.6.9.1"
+    }
+   ],
+   "verify": "hw",
+   "fact": {
+    "kind": "hazard",
+    "wmma": "*",
+    "test": "vb",
+    "max": 0
+   },
+   "evidence": {
+    "status": "confirmed",
+    "cases": [
+     "wmma_hazard.json/launch/*/vb"
+    ],
+    "note": "只适用于当前 wave32、寄存器布局及已存储两端 DWORD；ref/stale 敏感且 ref 稳定。D→B 实测 0 不推翻手册的保守上限 1。旧 launch 模式没有真实读回，不能将旧数据写成 mode2。"
+   }
+  },
+  {
+   "id": "dep.wmma_vc",
+   "topic": "dep",
+   "doc": "wmma-hazards.md",
+   "statement": "WMMA VALU→C：正常模式由硬件处理依赖，不要求额外软件间隔；可能有停顿。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 122,
+     "section": "4.6.9.1"
+    }
+   ],
+   "verify": "hw",
+   "fact": {
+    "kind": "hazard",
+    "wmma": "*",
+    "test": "vc",
+    "max": 0
+   },
+   "evidence": {
+    "status": "confirmed",
+    "cases": [
+     "wmma_hazard.json/launch/*/vc"
+    ],
+    "note": "只适用于当前 wave32、寄存器布局及已存储两端 DWORD；ref/stale 敏感且 ref 稳定。D→B 实测 0 不推翻手册的保守上限 1。旧 launch 模式没有真实读回，不能将旧数据写成 mode2。"
+   }
+  },
+  {
+   "id": "dep.memory_counters",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "gfx1100 的 LDS/SMEM 共用 LGKMcnt；VMcnt 跟踪向量 load，VScnt 跟踪 store，EXPcnt 另用于 export/GDS/部分 LDS load。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 83,
+     "section": "4.3.6"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "dep.smem_zero_wait",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "SMEM 返回可乱序，读取其目的 SGPR 前使用 lgkmcnt(0)。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 212,
+     "section": "5.3.1.2"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "dep.va_vdst",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "VA_VDST 跟踪已发射、尚未完成的 VALU；写回后可供 VMEM 等其他类型读取。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 83,
+     "section": "4.3.6"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "dep.vm_vsrc",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "VM_VSRC 跟踪尚未读取源 VGPR 的 VMEM/LDS 指令，用于 WAR 保护。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 212,
+     "section": "5.3.1.1"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "dep.conservative_cross_pipe",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "正常模式下 VMEM/FLAT 与 LDS indexed 在发射前检查 VA_VDST；跨管线检查通常不比较具体 GPR 编号。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 217,
+     "section": "5.4.1.3"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "dep.delay_alu_optional",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "S_DELAY_ALU 是正常模式下可选的性能调度提示，不替代 WMMA 的专门软件间隔。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 84,
+     "section": "4.3.7"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "dep.delay_alu_coissue",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "S_DELAY_ALU 可与前一指令并发而无额外周期，但例外范围尚待核对。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 85,
+     "section": "4.3.7"
+    }
+   ],
+   "verify": "hw",
+   "evidence": {
+    "status": "unverified",
+    "note": "手册内部要求硬件团队补充共发射例外。现有实验未包含 S_DELAY_ALU 的成对对照；需要同时覆盖前后指令类型、依赖与 clause 限制，不能由一个空载样本判定所有情况。"
+   }
+  },
+  {
+   "id": "dep.smem_count_dwords",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "SMEM 的 LGKMcnt 按读取 DWORD 数递增。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 211,
+     "section": "5.3.1.1"
+    }
+   ],
+   "verify": "hw",
+   "evidence": {
+    "status": "unverified",
+    "note": "两处手册冲突。现有 latency/control 探针等待 lgkmcnt(0)，不能区分宽 SMEM 加 DWORD 数还是加 2；需要非零阈值或内部计数器观测。"
+   }
+  },
+  {
+   "id": "dep.smem_count_capped",
+   "topic": "dep",
+   "doc": "dependency-and-waitcnt.md",
+   "statement": "SMEM 单 DWORD 使 LGKMcnt 加 1，更宽指令加 2。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 212,
+     "section": "5.3.1.2"
+    }
+   ],
+   "verify": "hw",
+   "evidence": {
+    "status": "unverified",
+    "note": "两处手册冲突。现有 latency/control 探针等待 lgkmcnt(0)，不能区分宽 SMEM 加 DWORD 数还是加 2；需要非零阈值或内部计数器观测。"
+   }
+  },
+  {
+   "id": "bank.gpr_mapping",
+   "topic": "bank",
+   "doc": "register-banking.md",
+   "statement": "VGPR 为编号 modulo 4 的四 bank；SGPR 为八 bank，每两个连续 SGPR 同 bank。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 32,
+     "section": "1.4.1"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "bank.source_cache",
+   "topic": "bank",
+   "doc": "register-banking.md",
+   "statement": "VALU source cache、forwarding 与跨指令 operand gathering 会改变 bank 冲突的实际代价，不能仅从寄存器编号推出固定 stall。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 217,
+     "section": "5.4.2"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "bank.exec_invalidation",
+   "topic": "bank",
+   "doc": "register-banking.md",
+   "statement": "SALU 改 EXEC 会使该 wave 的 VALU source cache 失效。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 218,
+     "section": "5.4.2"
+    }
+   ],
+   "verify": "none"
+  },
+  {
+   "id": "execution.launch_mode_zero",
+   "topic": "execution",
+   "doc": "execution.md",
+   "statement": "当前本机 launch 默认 SCHED_MODE.DEP_MODE 读回为 0。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 53,
+     "section": "3.4.8"
+    }
+   ],
+   "verify": "hw",
+   "test": {
+    "kind": "correctness",
+    "mode": -1,
+    "fillers": [
+     "v_nop"
+    ],
+    "ks": [
+     0,
+     1
+    ],
+    "cases": {
+     "read_mode": {
+      "producer": [
+       "s_getreg_b32 s60, hwreg(26, 0, 2)"
+      ],
+      "consumer": [
+       "v_mov_b32 v200, s60"
+      ],
+      "result": [
+       200,
+       200
+      ],
+      "ref": [
+       "v_mov_b32 v200, 0"
+      ],
+      "stale": [
+       "v_mov_b32 v200, 3"
+      ]
+     }
+    },
+    "expect": [
+     {
+      "lhs": {
+       "case": "read_mode",
+       "filler": "v_nop",
+       "k": 0
+      },
+      "op": "==",
+      "rhs": "ok"
+     },
+     {
+      "lhs": {
+       "case": "read_mode",
+       "filler": "v_nop",
+       "k": 1
+      },
+      "op": "==",
+      "rhs": "ok"
+     }
+    ]
+   },
+   "evidence": {
+    "status": "unverified",
+    "note": "手册定义 mode 0；launch 初值为待测的本机假说，不是手册保证。新测试显式读编号 26，并与常量 0/3 对照；结果不能回填旧 entry_mode=0xffffffff。"
+   }
+  },
+  {
+   "id": "operands.exec_forced",
+   "topic": "operands",
+   "doc": "operands.md",
+   "statement": "WMMA 不因 EXEC 为零而跳过，内部对全部 lane 计算；零/半 EXEC 的测试结果应与全 EXEC 相同。",
+   "sources": [
+    {
+     "path": "manual/GFX11_Shader_Programming.pdf",
+     "page": 120,
+     "section": "4.6.9"
+    }
+   ],
+   "verify": "hw",
+   "test": {
+    "kind": "correctness",
+    "mode": -1,
+    "fillers": [
+     "v_nop"
+    ],
+    "ks": [
+     0,
+     1
+    ],
+    "cases": {
+     "zero": {
+      "producer": [
+       "s_mov_b32 exec_lo, 0",
+       "{W}"
+      ],
+      "consumer": [
+       "s_mov_b32 exec_lo, -1"
+      ],
+      "result": [
+       64,
+       71
+      ],
+      "ref": [
+       "{W}"
+      ],
+      "stale": [
+       "s_mov_b32 exec_lo, -1"
+      ]
+     },
+     "half": {
+      "producer": [
+       "s_mov_b32 exec_lo, 0x0000ffff",
+       "{W}"
+      ],
+      "consumer": [
+       "s_mov_b32 exec_lo, -1"
+      ],
+      "result": [
+       64,
+       71
+      ],
+      "ref": [
+       "{W}"
+      ],
+      "stale": [
+       "s_mov_b32 exec_lo, -1"
+      ]
+     }
+    },
+    "expect": [
+     {
+      "lhs": {
+       "case": "zero",
+       "filler": "v_nop",
+       "k": 0
+      },
+      "op": "==",
+      "rhs": "ok"
+     },
+     {
+      "lhs": {
+       "case": "zero",
+       "filler": "v_nop",
+       "k": 1
+      },
+      "op": "==",
+      "rhs": "ok"
+     },
+     {
+      "lhs": {
+       "case": "half",
+       "filler": "v_nop",
+       "k": 0
+      },
+      "op": "==",
+      "rhs": "ok"
+     },
+     {
+      "lhs": {
+       "case": "half",
+       "filler": "v_nop",
+       "k": 1
+      },
+      "op": "==",
+      "rhs": "ok"
+     }
+    ]
+   },
+   "evidence": {
+    "status": "unverified",
+    "note": "默认 F32/F16 WMMA、三个初始化数据集、wave32，比较首/末 DWORD 的所有 lane；不声称覆盖全部 opcode 或全部输出元素。"
+   }
+  }
+ ]
+}

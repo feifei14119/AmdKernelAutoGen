@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逐指令位置覆盖</title>
+<style>
+body{max-width:1180px;margin:2em auto;padding:0 16px;color:#173349;background:#f4f7fa;font:16px/1.6 system-ui}
+a{color:#006965}label{display:inline-block;margin:6px 12px 6px 0}select,input,button{font:inherit;max-width:100%}
+section{background:white;padding:14px;border-radius:10px;margin:10px 0}button{background:#edf1f5;border:1px solid white;border-radius:6px;padding:4px 8px;cursor:pointer}
+button:hover,button:focus{outline:2px solid #172b40}small{display:block;color:#485f74}
+#detail{position:sticky;top:0;padding:12px;border-radius:8px;background:#18394f;color:white;overflow-wrap:anywhere}
+.measured{background:#006852;color:white}.budget{background:#b4e1fb}.duplicate,.binary_duplicate{background:#e7daff}
+.dependency,.proof,.score_error{background:#ffd5ba}.current{background:#334657;color:white}code{overflow-wrap:anywhere}
+</style>
+<a href="index.html">← 实测报告</a> · <a href="positions.json">完整位置数据</a>
+<h1>逐指令位置覆盖</h1>
+<p>指令 ID 取自基准，位置按当前父版本从零编号。只展示硬依赖域允许的位置。浅灰为未提案，深蓝为原位，浅蓝为未获名额，紫色为重复，橙色为拒绝，绿色为真机实测。点击位置查看证据。</p>
+<label>设计与轮次 <select id="round"></select></label>
+<label>父版本 <select id="parent"></select></label>
+<label>指令过滤 <input id="filter" placeholder="ID 或指令文本"></label>
+<label><input type="checkbox" id="tested">仅看实测</label>
+<p id="counts"></p><div id="detail" aria-live="polite"></div>
+<h2>单条插入</h2><div id="list"></div>
+<h2>交换、组合、窗口与间隙布局</h2><div id="multi"></div>
+<script type="application/json" id="records"><!--RECORDS--></script>
+<script>
+const el=id=>document.getElementById(id), data=JSON.parse(el("records").textContent);
+const rounds=el("round"), parents=el("parent"), detail=el("detail");
+function add(parent,tag,text,cls=""){const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node}
+data.rounds.forEach((r,i)=>rounds.add(new Option(r.symbol+" · 第 "+(r.round+1)+" 轮",i)));
+function draw(){
+ const r=data.rounds[Number(rounds.value)],p=r?.parents[Number(parents.value)], list=el("list"),multi=el("multi");
+ list.replaceChildren();multi.replaceChildren();detail.textContent=p?"点击位置或组合查看明细。":"该轮无逐位置记录。";
+ el("counts").textContent=r?"该轮预留 "+r.target+"，预留上机 "+r.reserved+"，逐位置合计上机 "+r.measured:"";
+ if(!p)return;
+ const code=data.code[r.symbol], only=el("tested").checked,q=el("filter").value.toLowerCase();
+ const match=id=>("#"+id+" "+code[id]).toLowerCase().includes(q);
+ function button(box,label,t,desc){
+  const b=add(box,"button",label,t.status);
+  b.title=t.status;
+  b.onclick=()=>{detail.textContent=[desc,t.status,t.reason,t.model_rank&&"预测排名 "+t.model_rank,t.rate&&t.rate.toFixed(2)+" TFLOPS · "+t.cycles+" 周期 · "+t.origin+" · "+(t.confirmed?"已复测":"仅初筛"),t.id].filter(Boolean).join(" · ")};
+ }
+ const single=new Map();
+ for(const t of p.attempts){
+  const e=t.edits[0];
+  if(t.kind==="insert"){single.set(e.source+"/"+e.position,t);continue}
+  if(only&&t.status!=="measured")continue;
+  const ids=t.edits.flatMap(x=>x.op==="layout"?x.anchors.concat(Object.values(x.slots).flat()):[x.source,x.target].filter(Number.isInteger));
+  if(!ids.some(match))continue;
+  button(multi,t.kind+" "+ids.slice(0,2).join(","),t,JSON.stringify(t.edits));
+ }
+ for(const x of p.positions){
+  if(!match(x.source))continue;
+  const choices=[];
+  for(const [a,b] of x.allowed)for(let j=a;j<=b;j++){
+   const t=single.get(x.source+"/"+j)||{status:j===x.position?"current":"untried"};
+   if(!only||t.status==="measured")choices.push([j,t]);
+  }
+  if(!choices.length)continue;
+  const box=add(list,"section","");add(box,"code","#"+x.source+" "+code[x.source]);
+  add(box,"small","当前位置 "+x.position+" · 目标位置");
+  for(const [j,t] of choices)button(box,String(j),t,"#"+x.source+" · "+x.position+" → "+j);
+ }
+}
+function change(){parents.replaceChildren();data.rounds[Number(rounds.value)]?.parents.forEach((p,i)=>parents.add(new Option(p.parent.slice(0,16),i)));draw()}
+rounds.onchange=change;parents.onchange=draw;el("filter").oninput=draw;el("tested").onchange=draw;change();
+</script></html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEMM · Coreloop 实验报告</title>
+<style>
+:root{--ink:#162e3b;--muted:#556c79;--edge:#d7e1e6;--teal:#006d60;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:var(--ink);font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102c3a;color:white}
+.wrap{max-width:1480px;margin:auto;padding:0 clamp(16px,4vw,58px)}
+.head,.row,.hardware,nav{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.head,.row{justify-content:space-between}.head{padding:24px 0}
+h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-.5px}h2{font-size:18px}
+small,.note{color:var(--muted);font-size:13px}
+header small{color:#afcad5;font:13px var(--mono)}
+nav{gap:clamp(14px,4vw,44px)}
+nav a{color:#b8d3dd;text-decoration:none;padding:10px 0;border-bottom:4px solid transparent;font-weight:650}
+nav a[aria-current=page]{color:white;border-color:#61dfc2}
+main{padding-bottom:40px}
+.hardware{padding:18px 0;color:var(--muted);font-size:14px}.hardware b{color:var(--ink)}
+section,.panel{background:white;border:1px solid var(--edge);border-radius:12px;padding:20px;margin-bottom:16px;min-width:0}
+.panel{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.panel[hidden]{display:none}
+select{flex:1;min-width:0;max-width:100%;padding:10px;border:1px solid #a5bac4;border-radius:6px;background:white;color:var(--ink);font:inherit}
+.grid,.cells{display:grid;gap:16px;grid-template-columns:1.5fr 1fr}
+.cells{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px;margin:18px 0 8px}
+.cell b{display:block;font-size:clamp(17px,1.5vw,24px);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.hero{background:#0e514f;color:white;border:none}
+.hero small,.hero .note{color:#c2e4de}.hero .cell b{font-size:clamp(24px,3vw,42px)}
+.meter{margin-top:14px}.bar{height:7px;background:#e7edef;border-radius:6px;margin-top:4px;overflow:hidden}
+.bar i{display:block;background:#119882;height:100%}
+a{color:var(--teal);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+.file{padding:14px 0;border-bottom:1px solid var(--edge)}.file:last-child{border:none;padding-bottom:0}
+code{display:block;overflow-wrap:anywhere;font:13px/1.6 var(--mono);color:var(--muted);margin-top:5px;user-select:all}
+.observations{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
+td,th{padding:7px 12px;border-bottom:1px solid var(--edge)}th{color:var(--muted);font-weight:500}
+td:first-child,th:first-child{text-align:left}tr.selected{background:#e1f5f1}
+summary{cursor:pointer;font-weight:600}
+iframe{display:block;width:100%;height:clamp(600px,82vh,1050px);border:1px solid var(--edge);border-radius:8px;margin-top:16px}
+@media(max-width:850px){.grid{display:block}.cells{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .cells{grid-template-columns:1fr}section,.panel{padding:15px}.panel{display:block}select{width:100%;margin-top:8px}.hardware{gap:6px 15px}nav{font-size:14px}}
+</style></head>
+<body><header><div class="wrap"><div class="head"><h1>GEMM <span style="font-weight:400">/ Coreloop 实验报告</span></h1><small id="batch"></small></div>
+<nav><a href="#design">01　Design</a><a href="#asm">02　ASM</a><a href="#preschedule">03　指令预排布</a><a href="#isa_opt">04　ISA Opt</a></nav>
+</div></header>
+<div class="wrap"><div class="hardware" id="hw"></div>
+<div class="panel" id="panel"><label for="pick" id="label"></label><select id="pick"></select></div>
+<main id="content"></main></div>
+<script id="data" type="application/json">{"batch": "1798522525012911163", "card": "Radeon RX 7900 XTX / Navi31 / gfx1100", "peak": 121.995264, "wgp": 48, "clock": 2482, "output": "fp32", "limits": [106, 256, 65536], "durations": {"preschedule": 52.890122646000236, "search": 1805.1950337333838}, "legacy_clock": false, "elapsed": 1935.7557537398534, "candidates": [{"symbol": "s_2b767ef556129357", "kernel": "gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto_2b767ef556129357", "rate": 121.995264, "problem": [1152, 512, 320], "layout": "rcr", "dtype": "fp16", "wave": [48, 64], "tg": [192, 64], "wave_grid": [4, 1], "waves": 4, "groups": [1], "k": 16, "rounds": 20, "prefetch": 6, "step": 1, "packed": "", "panel": 16, "pair": null, "distance": null, "pair_status": null, "staged": "B", "depths": {"A": [4, 4, 4], "B": [1, 1, 1, 1]}, "buffers": 2, "estimates": [255, 4096], "compiled": [48, 255, 4096], "prescheduled": "assets/s_2b767ef556129357/prescheduled.s", "periodic": {"advanced": 1, "baseline": 679.05, "best": 538.7, "measured": 6, "pool": 32, "selected": 6, "symbol": "s_2b767ef556129357", "target": 384.0}, "measured": {"cycles": 8591.0, "rate": 109.05873908974509, "outer_ns": 7680.0, "eligible": true, "effective_mhz": 1122.0451736784755}, "interval": {"constructed": "401f2f9f3ca467313ce12c985ae8915986b1d515408f9e2291036e9be108a978", "constructed_ii": 519.1015625, "constructed_trial": 538.7, "design": 384.0, "error": -0.05172079307802746, "flat_rec_mii": 34.0, "flat_res_mii": 385.0, "gap": 0.1186197916666667, "issue": 43.15, "measured": 429.55, "proxy": false, "simulated": 407.3333333333333, "status": "unattributed_gap", "steps": 20, "symbol": "s_2b767ef556129357", "winner": "b3ff7a7207f54c0a6fea0f05b4ec7c66cabb708f3f083b5608eee477b94324c1"}}, {"symbol": "s_2823974ec3bd2b80", "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_16K_2buff_auto_2823974ec3bd2b80", "rate": 121.995264, "problem": [384, 1536, 320], "layout": "rcr", "dtype": "fp16", "wave": [64, 48], "tg": [64, 192], "wave_grid": [1, 4], "waves": 4, "groups": [1], "k": 16, "rounds": 20, "prefetch": 6, "step": 1, "packed": "", "panel": 16, "pair": null, "distance": null, "pair_status": null, "staged": "A", "depths": {"A": [1, 1, 1, 1], "B": [4, 4, 4]}, "buffers": 2, "estimates": [255, 4096], "compiled": [48, 255, 4096], "prescheduled": "assets/s_2823974ec3bd2b80/prescheduled.s", "periodic": {"advanced": 1, "baseline": 675.775, "best": 537.25, "measured": 6, "pool": 32, "selected": 6, "symbol": "s_2823974ec3bd2b80", "target": 384.0}, "measured": {"cycles": 7918.25, "rate": 118.3245827701828, "outer_ns": 7160.0, "eligible": true, "effective_mhz": 1108.7078651685392}, "interval": {"constructed": "79646dcd636318d7812a586a054f54c3630937a8ddb0b3f526efe23010465593", "constructed_ii": 519.1015625, "constructed_trial": 537.25, "design": 384.0, "error": -0.019544775255475266, "flat_rec_mii": 34.0, "flat_res_mii": 385.0, "gap": 0.031022135416666652, "issue": 43.25, "measured": 395.9125, "proxy": false, "simulated": 388.1744791666667, "status": "unattributed_gap", "steps": 20, "symbol": "s_2823974ec3bd2b80", "winner": "76e19cea4247753e961e9279526918c23cdf2de3c58ee3e0d8b6d085e3c4e2f7"}}, {"symbol": "s_bfef6f45bf40a0c5", "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_16K_2buff_auto_bfef6f45bf40a0c5", "rate": 121.995264, "problem": [384, 1536, 320], "layout": "rcr", "dtype": "fp16", "wave": [64, 48], "tg": [64, 192], "wave_grid": [1, 4], "waves": 4, "groups": [1], "k": 16, "rounds": 20, "prefetch": 5, "step": 1, "packed": "", "panel": 16, "pair": null, "distance": null, "pair_status": null, "staged": "A", "depths": {"A": [1, 1, 1, 1], "B": [4, 4, 4]}, "buffers": 2, "estimates": [247, 4096], "compiled": [48, 247, 4096], "prescheduled": "assets/s_bfef6f45bf40a0c5/prescheduled.s", "periodic": {"advanced": 1, "baseline": 701.9, "best": 566.9375, "measured": 6, "pool": 42, "selected": 6, "symbol": "s_bfef6f45bf40a0c5", "target": 384.0}, "measured": {"cycles": 8003.0, "rate": 117.07155160814695, "outer_ns": 7200.0, "eligible": true, "effective_mhz": 1113.6871508379888}, "interval": {"constructed": "e6343ab6634cca90f63ba8c4a226cc0b05a14bc117d37a4c11bc87078df943dc", "constructed_ii": 532.65625, "constructed_trial": 566.9375, "design": 384.0, "error": -0.021616893664875625, "flat_rec_mii": 34.0, "flat_res_mii": 385.0, "gap": 0.04205729166666661, "issue": 59.15, "measured": 400.15, "proxy": false, "simulated": 391.5, "status": "unattributed_gap", "steps": 20, "symbol": "s_bfef6f45bf40a0c5", "winner": "82348965c86f4eb37f7e060edeaadec22e8cc39eeeca604e354c4253bbf39725"}}, {"symbol": "s_1e7c4fd59ad610c4", "kernel": "gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_1buff_auto_1e7c4fd59ad610c4", "rate": 121.995264, "problem": [1152, 512, 320], "layout": "rcr", "dtype": "fp16", "wave": [48, 64], "tg": [192, 64], "wave_grid": [4, 1], "waves": 4, "groups": [1], "k": 16, "rounds": 20, "prefetch": 5, "step": 1, "packed": "", "panel": 16, "pair": null, "distance": null, "pair_status": null, "staged": "B", "depths": {"A": [4, 4, 4], "B": [1, 1, 1, 1]}, "buffers": 1, "estimates": [247, 2048], "compiled": [48, 247, 2048], "prescheduled": "assets/s_1e7c4fd59ad610c4/prescheduled.s", "periodic": {"advanced": 1, "baseline": 718.55, "best": 596.475, "measured": 6, "pool": 26, "selected": 6, "symbol": "s_1e7c4fd59ad610c4", "target": 384.0}, "measured": {"cycles": 9463.0, "rate": 99.00915434006129, "outer_ns": 8480.0, "eligible": true, "effective_mhz": 1121.128656073078}, "interval": {"constructed": "db243d01f1fa4cd530fd9dc29b2c94b734befcfed6d9cdea268f0e5677a34484", "constructed_ii": 587.65625, "constructed_trial": 596.475, "design": 384.0, "error": 0.04895382014160421, "flat_rec_mii": 34.0, "flat_res_mii": 385.0, "gap": 0.23216145833333335, "issue": 56.55, "measured": 473.15, "proxy": false, "simulated": 496.3125, "status": "unattributed_gap", "steps": 20, "symbol": "s_1e7c4fd59ad610c4", "winner": "d2798a78a369cb1ce7bf5f9751f51b4ba52abf650971654c547a8c179fbafcee"}}, {"symbol": "s_7b853d18ac11cb0a", "kernel": "gemm_fp16_1tg_4wv_48Mx4_64Nx1_32K_2buff_auto_7b853d18ac11cb0a", "rate": 121.995264, "problem": [1152, 512, 640], "layout": "rcr", "dtype": "fp16", "wave": [48, 64], "tg": [192, 64], "wave_grid": [4, 1], "waves": 4, "groups": [1], "k": 32, "rounds": 20, "prefetch": 3, "step": 1, "packed": "", "panel": 32, "pair": null, "distance": null, "pair_status": null, "staged": "B", "depths": {"A": [4, 4, 4], "B": [1, 1, 1, 1]}, "buffers": 2, "estimates": [250, 8192], "compiled": [48, 250, 8192], "prescheduled": "assets/s_7b853d18ac11cb0a/prescheduled.s", "periodic": {"advanced": 1, "baseline": 1225.6625, "best": 1139.075, "measured": 6, "pool": 56, "selected": 6, "symbol": "s_7b853d18ac11cb0a", "target": 768.0}, "measured": {"cycles": 19791.5, "rate": 94.67939544956168, "outer_ns": 17200.0, "eligible": true, "effective_mhz": 1155.0145296234007}, "interval": {"constructed": "88e2229beec9a6577298cc28e3916c3421560bfd78eed0544153e06c3990fdf2", "constructed_ii": 1255.0275000000001, "constructed_trial": 1139.075, "design": 768.0, "error": 0.15557436273147562, "flat_rec_mii": 68.0, "flat_res_mii": 770.0, "gap": 0.2885091145833334, "issue": 103.45, "measured": 989.575, "proxy": false, "simulated": 1143.5275000000001, "status": "unattributed_gap", "steps": 20, "symbol": "s_7b853d18ac11cb0a", "winner": "c0e13542566456a3b7302f4005f2f622361fd06667dd5557f5ee167c0601fd4d"}}, {"symbol": "s_a817385f27a96f54", "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_32K_2buff_auto_a817385f27a96f54", "rate": 121.995264, "problem": [384, 1536, 640], "layout": "rcr", "dtype": "fp16", "wave": [64, 48], "tg": [64, 192], "wave_grid": [1, 4], "waves": 4, "groups": [1], "k": 32, "rounds": 20, "prefetch": 3, "step": 1, "packed": "", "panel": 32, "pair": null, "distance": null, "pair_status": null, "staged": "A", "depths": {"A": [1, 1, 1, 1], "B": [4, 4, 4]}, "buffers": 2, "estimates": [250, 8192], "compiled": [48, 250, 8192], "prescheduled": "assets/s_a817385f27a96f54/prescheduled.s", "periodic": {"advanced": 0, "baseline": 1221.15, "best": 1133.925, "measured": 6, "pool": 56, "selected": 6, "symbol": "s_a817385f27a96f54", "target": 768.0}, "measured": {"cycles": 19224.0, "rate": 97.47436823970038, "outer_ns": 16680.0, "eligible": true, "effective_mhz": 1153.2739500674681}, "interval": {"constructed": "f767cba4d07e38a452b57daecb0b9cb6b986c4716afe2320c6095cdaec9b43c6", "constructed_ii": 1255.0275000000001, "constructed_trial": 1133.925, "design": 768.0, "error": 0.185005722014149, "flat_rec_mii": 68.0, "flat_res_mii": 770.0, "gap": 0.25156250000000013, "issue": 105.7, "measured": 961.2, "proxy": false, "simulated": 1139.0275000000001, "status": "unattributed_gap", "steps": 20, "symbol": "s_a817385f27a96f54", "winner": "ae48dc17096e73c1384aa31ad1f93758dc4d0ee0d695a90ee46191bec8c0a4b7"}}, {"symbol": "s_b450853732799abb", "kernel": "gemm_fp16_1tg_4wv_48Mx4_64Nx1_32K_2buff_auto_b450853732799abb", "rate": 121.995264, "problem": [1152, 512, 640], "layout": "rcr", "dtype": "fp16", "wave": [48, 64], "tg": [192, 64], "wave_grid": [4, 1], "waves": 4, "groups": [1], "k": 32, "rounds": 20, "prefetch": 3, "step": 1, "packed": "", "panel": 32, "pair": null, "distance": null, "pair_status": null, "staged": "B", "depths": {"A": [4, 4, 4], "B": [1, 1, 1, 1]}, "buffers": 2, "estimates": [242, 8192], "compiled": [48, 242, 8192], "prescheduled": "assets/s_b450853732799abb/prescheduled.s", "periodic": {"advanced": 1, "baseline": 1276.025, "best": 1147.1875, "measured": 6, "pool": 47, "selected": 6, "symbol": "s_b450853732799abb", "target": 768.0}, "measured": {"cycles": 25518.5, "rate": 73.43093265826752, "outer_ns": 20640.0, "eligible": false, "effective_mhz": 1242.5885981257095}, "interval": {"constructed": "1c10b049d6c5292fb23f1c3884ef1df6429c36bcbca7c382e578fd4096191da3", "constructed_ii": 1273.0275000000001, "constructed_trial": 1147.1875, "design": 768.0, "error": 0.05339949448439385, "flat_rec_mii": 68.0, "flat_res_mii": 770.0, "gap": 0.6613606770833333, "issue": 102.55, "measured": 1275.925, "proxy": false, "simulated": 1344.0587500000001, "status": "ineligible_clocks", "steps": 20, "symbol": "s_b450853732799abb", "winner": "4eb4aab006223546c05ba198700dca08aefa88aabcab0dc225f5dd6a747cc1b7"}}, {"symbol": "s_d449de23b89786b7", "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_32K_2buff_auto_d449de23b89786b7", "rate": 121.995264, "problem": [384, 1536, 640], "layout": "rcr", "dtype": "fp16", "wave": [64, 48], "tg": [64, 192], "wave_grid": [1, 4], "waves": 4, "groups": [1], "k": 32, "rounds": 20, "prefetch": 3, "step": 1, "packed": "", "panel": 32, "pair": null, "distance": null, "pair_status": null, "staged": "A", "depths": {"A": [1, 1, 1, 1], "B": [4, 4, 4]}, "buffers": 2, "estimates": [242, 8192], "compiled": [48, 242, 8192], "prescheduled": "assets/s_d449de23b89786b7/prescheduled.s", "periodic": {"advanced": 1, "baseline": 1272.625, "best": 1144.175, "measured": 6, "pool": 47, "selected": 6, "symbol": "s_d449de23b89786b7", "target": 768.0}, "measured": {"cycles": 18610.25, "rate": 100.6889888658132, "outer_ns": 16200.0, "eligible": true, "effective_mhz": 1148.5811125219127}, "interval": {"constructed": "670d0f32974ff837dfa621cb393995e374cc223b9d608ec67e0b60bc0ce20770", "constructed_ii": 1273.0275000000001, "constructed_trial": 1144.175, "design": 768.0, "error": 0.17969420973209216, "flat_rec_mii": 68.0, "flat_res_mii": 770.0, "gap": 0.2116048177083334, "issue": 105.4, "measured": 930.5125, "proxy": false, "simulated": 1097.7202083333334, "status": "unattributed_gap", "steps": 20, "symbol": "s_d449de23b89786b7", "winner": "9c34ea713de6af49fd044e4ed03acea69a8b4e357d31c33a28668b25465eb090"}}], "winner": {"bandwidth": {"input_GBs": 385.17116787168885, "input_percent": 40.154119949260334, "percent": 427.23983626012995, "request_GBs": 4098.221226154769, "request_bytes": 13074432, "theoretical_GBs": 959.232}, "baseline": 69.31959363125186, "cycles": 7918.25, "dep_mode": 2, "design": 121.995264, "design_percent": 96.99112809017143, "effective_mhz": 1108.7078651685392, "eligible": true, "kernel": "gemm_fp16_1tg_4wv_64Mx1_48Nx4_16K_2buff_auto_2823974ec3bd2b80", "mclk_after_hz": 1249000000.0, "objective": "core_sclk", "outer_ns": 7160.0, "outer_tflops": 52.72169832402235, "peak_percent": 96.99112809017143, "protocol": "rotating-dual-clock-auto5-v3", "rate": 118.3245827701828, "schema": "core-winner/1", "search_protocol": "auto5-search-short-v1", "stage": "isa_opt", "symbol": "s_2823974ec3bd2b80", "waves": 4, "winner": "76e19cea4247753e961e9279526918c23cdf2de3c58ee3e0d8b6d085e3c4e2f7"}, "tested": 1642, "band": null, "registers": [48, 255, 4096], "pct": 96.99112809017144, "ideal": 7680.0, "path": "/home/feifei/repo/ff-rocm-play/gfx1100/mlop/gemm/report"}</script>
+<script>
+const $=id=>document.getElementById(id), D=JSON.parse($('data').textContent), W=D.winner;
+if (location.protocol==='file:' && location.pathname.endsWith('/report/index.html'))
+ D.path=decodeURIComponent(new URL('.',location.href).pathname.slice(0,-1));
+const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const mn=a=>a.join(' × '), fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
+const cells=rows=>'<div class="cells">'+rows.map(([label,v])=>`<div class="cell"><small>${label}</small><b>${v}</b></div>`).join('')+'</div>';
+const file=(label,path)=>`<div class="file"><a target="_blank" rel="noopener" href="${path}">${label} ↗</a><code>${escape(D.path+'/'+path)}</code></div>`;
+$('batch').textContent='ONLINE  /  '+D.batch;
+$('hw').innerHTML=`<b>${escape(D.card)}</b><span>${D.wgp} WGP</span><span>硬件峰值 <b>${fmt(D.peak)} TFLOPS</b> @ ${D.clock} MHz</span>`;
+$('label').textContent=`已验证设计 · ${D.candidates.length} 个，波数组 ${[...new Set(D.candidates.map(x=>x.waves))].sort((a,b)=>a-b).join(" / ")}，矩阵预洗牌 ${D.candidates.filter(x=>x.packed).length} 个，LDS 配对 ${D.candidates.filter(x=>x.pair).length} 个`;
+D.candidates.forEach((c,i)=>{
+ const label=`${i+1}　${c.waves} wave · ${c.packed||"原布局"} · TG ${mn(c.tg)} · K ${c.k} · ${c.buffers} 层 LDS · ${c.symbol.slice(2)}${c.symbol===W.symbol?'　★ 胜出':''}`;
+ $('pick').add(new Option(label,i,false,c.symbol===W.symbol));
+});
+function intervals(c){
+ const r=c.interval;
+ if(!r)return '';
+ const f=x=>x==null?'—':fmt(x);
+ return `<section><div class="row"><h2>周期差距 · SCLK / TileK</h2>${file('逐设计诊断','intervals.json')}</div>
+ ${cells([['Design 目标',f(r.design)],['最终必经发射下界',f(r.issue)],['Flat 资源下界',f(r.flat_res_mii)],['Flat RAW 下界',f(r.flat_rec_mii)],['预排布模拟',f(r.constructed_ii)],['预排布初测',f(r.constructed_trial)],['最终稳态模拟',f(r.simulated)],['最终主循环实测',f(r.measured)]])}
+ <p class="note">预排布取首轮初测最佳。资源与 RAW 下界限于简化模型。实测按主循环 ${r.steps} 个 K 块归一化，首尾效应与稳态不同。缺证据用 —。${r.proxy?'共享 SIMD 采用代理估算。':''}</p></section>`;
+}
+function evidence(){
+ if(!D.band)return '';
+ const rows=D.candidates.slice().sort((a,b)=>a.waves-b.waves);
+ return `<section class="observations"><details><summary>每个设计的独立确认 · 共 ${rows.length} 项</summary>
+ <p class="note">按每 TG 的 wave 数排列。矩阵预洗牌不含打包时间。频段外的观测仅供诊断，不能直接跨频段排名。</p>
+ <table><thead><tr><th>设计</th><th>Wave / TG</th><th>矩阵预洗牌</th><th>有效 MHz</th><th>SCLK</th><th>标称 TFLOPS</th><th>外窗 ns</th><th>确认</th></tr></thead>
+ <tbody>${rows.map(c=>{
+ const m=c.measured;
+ if(!m)return '';
+ return `<tr class="${c.symbol===W.symbol?'selected':''}"><td>${escape(c.symbol)}</td><td>${c.waves}</td><td>${escape(c.packed||'无')}</td><td>${fmt(m.effective_mhz)}</td><td>${fmt(m.cycles)}</td><td>${fmt(m.rate)}</td><td>${fmt(m.outer_ns)}</td><td>${c.in_band?'入围':m.eligible?'频段外':'不稳定'}</td></tr>`;
+ }).join('')}</tbody></table></details></section>`;
+}
+function render(){
+ const page=['design','asm','preschedule','isa_opt'].includes(location.hash.slice(1))?location.hash.slice(1):'design';
+ document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+page?'page':'false'));
+ const final=page==='isa_opt', c=final?D.candidates.find(c=>c.symbol===W.symbol):D.candidates[$('pick').selectedIndex];
+ $('panel').hidden=final;
+ const dir='assets/'+c.symbol+'/', src=dir+c.kernel, graph=dir+'pipeline.html';
+ const why={no_lds:'全局直读',odd_waves:'wave 数为奇数',no_even_axis:'共享侧片段数为奇数',no_operand_layout:'缺少布局标定',VGPR:'地址寄存器不足'};
+ const pair=c.pair?escape(c.pair)+' 侧奇偶 wave 交换相邻片段':'未启用'+(c.pair_status?' · '+escape(why[c.pair_status]||c.pair_status):'');
+ const layout=c.packed?escape(c.packed)+' 预洗牌 · [K/'+c.panel+', 行或列, '+c.panel+']，计时不含打包':'原始 '+escape(c.layout.toUpperCase());
+ const m=c.measured;
+ const timing=m?`<p class="note">独立确认 · ${fmt(m.cycles)} SCLK · 标称 ${fmt(m.rate)} TFLOPS · 外窗 ${fmt(m.outer_ns)} ns · ${fmt(m.effective_mhz)} MHz<br>${m.eligible?(D.band?(c.in_band?'同频段入围':'稳定但不在共同频段'):'通过稳定性检查，跨设计排名另需同频段'):'未通过稳定性检查，不参与排名'}</p>`:'';
+ const supply=`<p class="note">输入 · ${layout}<br>LDS 配对 · ${pair}<br>ASM 指令预取 · ${c.distance?'前瞻 '+c.distance+' 行（每行 64 B）':'硬件默认'}</p>`;
+ if(page==='asm'){
+  $('content').innerHTML=`<section><h2>ASM · 功能基准</h2><code>${c.kernel}</code>${supply}
+  ${file('结构化汇编 · 按操作组组织',src+'.s')}${file('Flat 汇编 · 指令调度输入',src+'.flat.s')}${file('HIP 参考实现',src+'.hip')}</section>`;
+  return;
+ }
+ const used=final?D.registers:c.compiled;
+ const bars=['SGPR / Wave','VGPR / Lane','LDS / TG'].map((name,i)=>{
+  const limit=D.limits[i], n=used[i], unit=i===2?' B':'';
+  return `<div class="meter"><div class="row"><b>${name}</b><small>已用 ${fmt(n)}${unit} · 剩余 ${fmt(limit-n)}${unit}</small></div><div class="bar"><i style="width:${100*n/limit}%"></i></div></div>`;
+ }).join('');
+ const pref=fmt(c.prefetch/c.step)+' 轮';
+ const seed=c.periodic;
+ const start=seed?`<section><div class="row"><h2>周期预排布 · SCLK / 步</h2><small>选中 ${fmt(seed.selected)} · 实测 ${fmt(seed.measured)}</small></div>
+ ${cells([['设计目标',seed.target?.toFixed(2)??'—'],['同批 ASM',seed.baseline.toFixed(2)],['预排布复测最佳',seed.best?.toFixed(2)??'—']])}
+ <p class="note">搜索首轮按同批样本复测所有不同机器码。最终交付另行独立确认。</p></section>`:'';
+ const stagedFile=c.prescheduled?file('预排布后 ASM · 复测周期最低',c.prescheduled):'';
+ if(page==='preschedule'){
+  $('content').innerHTML=`<section><h2>指令预排布 · ${escape(c.symbol)}</h2>
+  <p class="note">从 Flat ASM 生成合法指令顺序，按同批复测周期选择输出。ISA Opt 继续探索多个排布，最终独立确认。</p>
+  ${file('输入 · Flat ASM',src+'.flat.s')}${stagedFile||'<p>本设计没有独立预排布源码。</p>'}</section>`+start;
+  return;
+ }
+ const duration=x=>x==null?'—':Math.floor(x/60)+' 分 '+(x%60).toFixed(1)+' 秒';
+ const clock=final&&D.durations?`<section><h2>ISA Opt · 搜索耗时</h2>
+ ${cells([['ISA 搜索耗时',duration(D.durations.search)],['指令预排布',duration(D.durations.preschedule)],['合计 · 含独立确认',duration(D.elapsed)]])}
+ <p class="note">全批次累计。搜索耗时不含预排布和独立确认。${D.legacy_clock?'旧批次按各轮内部计时累加，不含轮前准备。':''}</p></section>`:'';
+ const hero=final?`<section class="hero"><div class="row"><h2>胜出方案 · ${W.symbol}</h2><span>真机搜索 ${fmt(D.tested)} 个候选</span></div>
+ ${cells([['WMMA 等效执行占比',D.pct.toFixed(3)+'%'],['标称吞吐 · TFLOPS',W.rate.toFixed(3)],['设计达成率',W.design_percent.toFixed(3)+'%']])}
+ <p class="note">WMMA 等效占比按理想 ${fmt(D.ideal)} / 实测 ${fmt(W.cycles)} SCLK 计算，不代表逐周期忙碌率。实时外窗 ${fmt(W.outer_ns)} ns，折算 ${fmt(W.outer_tflops)} TFLOPS，含读钟开销。协议 ${escape(W.protocol)}。${D.band?`跨波数按最大同频组排名，组内最高和最低有效频率之比不超过 1.05，入围 ${D.candidates.filter(x=>x.in_band).length} 项。`:''}</p></section>`:'';
+ $('content').innerHTML=hero+clock+(final?intervals(c)+evidence():'')+start+`<div class="grid"><section>
+ <div class="row"><h2>问题与任务划分</h2><small>${escape(c.dtype.toUpperCase())} · ${escape(c.layout.toUpperCase())} → ${escape(D.output.toUpperCase())}</small></div>
+ ${cells([['M',c.problem[0]],['N',c.problem[1]],['K',c.problem[2]],['TG / WGP',c.groups.join('–')],['Wave / TG',c.waves+' ('+mn(c.wave_grid)+')'],['K / Coreloop',c.k],['Wave · M × N',mn(c.wave)],['TG · M × N',mn(c.tg)],['Prefetch · 搬运提前量',pref]])}
+ <p class="note">共 ${c.rounds} 轮，每轮 ${c.step} 个 K 块，预取 ${c.prefetch} 块。${c.staged?escape(c.staged)+' 经 '+c.buffers+' 层 LDS。':'直接读入 VGPR。'}<br>A / B 片段深度 ${[c.depths.A,c.depths.B].map(x=>x.join(',')).join(' / ')}</p>${supply}${final?"":timing}</section>
+ <section><div class="row"><h2>资源使用</h2><small>${final?'最终 ISA 元数据':'Flat ASM 编译回执'}</small></div>
+ ${bars}<p class="note" style="margin-top:16px">按可寻址寄存器及单 TG 的 LDS 上限计算。设计估算使用 ${c.estimates[0]} VGPR、${fmt(c.estimates[1])} B LDS。</p></section></div>
+ ${final?`<section><h2>最终交付</h2>${stagedFile}${file('优化后 Flat 汇编','recommended.s')}${file('ttrace · 指令时间轴','ttrace.html')}${file('ttrace · 解码数据','ttrace.json')}${file('WMMA · 占比分布','wmma.html')}</section>`:''}
+ <section><div class="row"><h2>Pipeline · 设计上界 ${fmt(c.rate)} TFLOPS</h2><a target="_blank" rel="noopener" href="${graph}">独立打开 ↗</a></div>
+ <iframe title="Pipeline 流水线" src="${graph}"></iframe></section>`;
+}
+$('pick').onchange=render;
+window.addEventListener('hashchange',render);
+render();
+</script></body></html>

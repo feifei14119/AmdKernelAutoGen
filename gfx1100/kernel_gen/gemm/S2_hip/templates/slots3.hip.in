@@ -1,0 +1,184 @@
+// @symbol@: FP16 rcr, FP32 C, BK=16, 3 LDS slots (18432 B), 3 copy slots, 2 VGPR frag sets.
+// Reference order: O0 P LA WA LB WB C0 R1.
+#define TileM 96
+#define TileN 96
+#define TileK @bk@
+#define WaveM 2
+#define WaveN 2
+#define WaveCnt (WaveM * WaveN)
+#define BuffCnt @slots@
+
+@include types.hip.inc@
+constexpr unsigned kThreads = 32 * WaveCnt;
+constexpr unsigned kRowsPerGroup = kThreads / kPacks;
+constexpr unsigned kCopyMaxItersA = (TileM + kRowsPerGroup - 1) / kRowsPerGroup;
+constexpr unsigned kCopyMaxItersB = (TileN + kRowsPerGroup - 1) / kRowsPerGroup;
+constexpr unsigned kCopySlots = 3;
+constexpr unsigned kFragSets = 2;
+constexpr unsigned kStagger = @stagger@;
+constexpr unsigned kSwizzleShift = 4;
+constexpr unsigned kSwizzleMod = 8;
+
+@include vectors.hip.inc@
+@include inputs.hip.inc@
+
+// Static LDS: 3 slots * (2 * 96 + 2 * 96) * 16 B = 18432 B.
+struct Panel {
+    Half8 a[kPacks][TileM];
+    Half8 b[kPacks][TileN];
+};
+__shared__ Panel lds[BuffCnt];
+
+struct CopyA { Half8 data[kCopyMaxItersA]; };
+struct CopyB { Half8 data[kCopyMaxItersB]; };
+struct FragA { Half16 data[kRepeatM]; };
+struct FragB { Half16 data[kRepeatN]; };
+
+__device__ __forceinline__ unsigned lds_swizzle_row(unsigned r, unsigned q) {
+    return r ^ ((kSwizzleShift * q) % kSwizzleMod);
+}
+
+__device__ __forceinline__ Half8* addr_lds_a_store(Panel& panel, unsigned pack, unsigned row) {
+    return &panel.a[pack][lds_swizzle_row(row, pack)];
+}
+
+__device__ __forceinline__ Half8* addr_lds_b_store(Panel& panel, unsigned pack, unsigned col) {
+    return &panel.b[pack][lds_swizzle_row(col, pack)];
+}
+
+__device__ __forceinline__ const Half8* addr_lds_a_load(
+    const Panel& panel, unsigned pack, unsigned row) {
+    return &panel.a[pack][lds_swizzle_row(row, pack)];
+}
+
+__device__ __forceinline__ const Half8* addr_lds_b_load(
+    const Panel& panel, unsigned pack, unsigned col) {
+    return &panel.b[pack][lds_swizzle_row(col, pack)];
+}
+
+__device__ __forceinline__ Half16 load_frag_a(const Panel& panel, unsigned row) {
+    Half8 pair[2] = {*addr_lds_a_load(panel, 0, row), *addr_lds_a_load(panel, 1, row)};
+    return __builtin_bit_cast(Half16, pair);
+}
+
+__device__ __forceinline__ Half16 load_frag_b(const Panel& panel, unsigned col) {
+    Half8 pair[2] = {*addr_lds_b_load(panel, 0, col), *addr_lds_b_load(panel, 1, col)};
+    return __builtin_bit_cast(Half16, pair);
+}
+
+@include lane.hip.inc@
+    const unsigned copy_pack = tid % kPacks;
+    const unsigned copy_base = tid / kPacks;
+
+    // ---- Global prefetch, LDS publication and fragment reads ---------------
+    __device__ __forceinline__ void prefetch_a(CopyA& dst, unsigned q) {
+        const unsigned k_col = physical_k(q) + copy_pack * kPackK;
+#pragma unroll
+        for (unsigned i = 0; i < kCopyMaxItersA; ++i) {
+            const unsigned local_r = copy_base + i * kRowsPerGroup;
+            if (local_r < TileM)
+                dst.data[i] = load_pack16(addr_global_a(A, block_row + local_r, k_col, lda));
+        }
+    }
+
+    __device__ __forceinline__ void prefetch_b(CopyB& dst, unsigned q) {
+        const unsigned k_row = physical_k(q) + copy_pack * kPackK;
+#pragma unroll
+        for (unsigned i = 0; i < kCopyMaxItersB; ++i) {
+            const unsigned local_c = copy_base + i * kRowsPerGroup;
+            if (local_c < TileN)
+                dst.data[i] = load_pack16(addr_global_b(B, block_col + local_c, k_row, ldb));
+        }
+    }
+
+    __device__ __forceinline__ void publish_a(const CopyA& src, unsigned slot) {
+        Panel& panel = lds[slot];
+#pragma unroll
+        for (unsigned i = 0; i < kCopyMaxItersA; ++i) {
+            const unsigned local_r = copy_base + i * kRowsPerGroup;
+            if (local_r < TileM)
+                *addr_lds_a_store(panel, copy_pack, local_r) = src.data[i];
+        }
+    }
+
+    __device__ __forceinline__ void publish_b(const CopyB& src, unsigned slot) {
+        Panel& panel = lds[slot];
+#pragma unroll
+        for (unsigned i = 0; i < kCopyMaxItersB; ++i) {
+            const unsigned local_c = copy_base + i * kRowsPerGroup;
+            if (local_c < TileN)
+                *addr_lds_b_store(panel, copy_pack, local_c) = src.data[i];
+        }
+    }
+
+    __device__ __forceinline__ void read_k16_a(FragA& dst, unsigned slot) {
+        const Panel& panel = lds[slot];
+#pragma unroll
+        for (unsigned i = 0; i < kRepeatM; ++i)
+            dst.data[i] = load_frag_a(panel, wave_row + i * kWmmaM + lane_row16);
+    }
+
+    __device__ __forceinline__ void read_k16_b(FragB& dst, unsigned slot) {
+        const Panel& panel = lds[slot];
+#pragma unroll
+        for (unsigned j = 0; j < kRepeatN; ++j)
+            dst.data[j] = load_frag_b(panel, wave_col + j * kWmmaN + lane_row16);
+    }
+
+@include compute.hip.inc@
+
+    CopyA vcopy_a[kCopySlots];
+    CopyB vcopy_b[kCopySlots];
+    FragA vfrag_a[kFragSets];
+    FragB vfrag_b[kFragSets];
+
+    // Workgroup barriers protect shared panels between publication and reuse.
+    // ---- Prologue: prime only existing tiles -------------------------------
+    __device__ __forceinline__ void prologue() {
+        prefetch_a(vcopy_a[0], 0);
+        prefetch_b(vcopy_b[0], 0);
+        if (1 < tiles) {
+            prefetch_a(vcopy_a[1], 1);
+            prefetch_b(vcopy_b[1], 1);
+        }
+        if (2 < tiles) prefetch_a(vcopy_a[2], 2);
+        publish_a(vcopy_a[0], 0);
+        if (2 < tiles) prefetch_b(vcopy_b[2], 2);
+        publish_b(vcopy_b[0], 0);
+        __syncthreads();
+        if (3 < tiles) prefetch_a(vcopy_a[0], 3);
+        if (1 < tiles) publish_a(vcopy_a[1], 1);
+        if (3 < tiles) prefetch_b(vcopy_b[0], 3);
+        if (1 < tiles) publish_b(vcopy_b[1], 1);
+        read_k16_a(vfrag_a[0], 0);
+        read_k16_b(vfrag_b[0], 0);
+    }
+
+    // ---- Core loop: guard future loads and slot turnover at the tail --------
+    __device__ __forceinline__ void coreloop(unsigned q) {
+        const unsigned cur_frag = q % kFragSets;
+        const unsigned next_frag = (q + 1) % kFragSets;
+        const unsigned next_lds = (q + 1) % BuffCnt;
+        const unsigned w_slot = (q + 2) % BuffCnt;
+        const unsigned l_copy = (q + 4) % kCopySlots;
+
+        if (q + 1 < tiles) __syncthreads();
+        if (q + 4 < tiles) prefetch_a(vcopy_a[l_copy], q + 4);
+        if (q + 2 < tiles) publish_a(vcopy_a[w_slot], w_slot);
+        if (q + 4 < tiles) prefetch_b(vcopy_b[l_copy], q + 4);
+        if (q + 2 < tiles) publish_b(vcopy_b[w_slot], w_slot);
+        compute(vfrag_a[cur_frag], vfrag_b[cur_frag]);
+        if (q + 1 < tiles) {
+            read_k16_a(vfrag_a[next_frag], next_lds);
+            read_k16_b(vfrag_b[next_frag], next_lds);
+        }
+    }
+
+@include write.hip.inc@
+void @kernel@(
+@include launch.hip.inc@
+    state.prologue();
+    for (unsigned q = 0; q < tiles; ++q)
+        state.coreloop(q);
+    state.write_back(C, ldc);
+}

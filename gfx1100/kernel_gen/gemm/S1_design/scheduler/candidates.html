@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gfx1100 离线排程比较</title>
+<style>
+:root{color:#182e42;font:14px/1.6 system-ui;--green:#006d62;--line:#d4e1e6}
+body{margin:2.5vw}h1{font-size:24px;margin:0}h2{font-size:19px;margin:0 0 .7rem}
+p{color:#41596d;margin:.5em 0 1em}input,select,button{font:inherit;padding:5px 8px;margin:4px;border:1px solid #a2b7c3;border-radius:5px;background:white;color:inherit}
+label{margin-right:14px}button{cursor:pointer}section{overflow:auto;max-height:70vh}
+table{width:100%;border-spacing:0;font-variant-numeric:tabular-nums}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#eaf1f6;position:sticky;top:0;z-index:1}
+td:nth-child(2),th:nth-child(2),td:nth-child(3),th:nth-child(3),td:last-child,th:last-child{text-align:left}
+td:last-child{min-width:180px;white-space:normal}
+#main tr:hover,#main tr:focus{background:#eef7f4;cursor:pointer}
+#main td:nth-child(2){font:13px monospace;color:var(--green)}
+td b{font-weight:500;background:#edf2f7;border-radius:4px;padding:1px 5px;margin:1px 2px;display:inline-block;font-size:12px}
+td b.key{background:#d9f2ed;color:#00564c}
+meter{width:70px;height:12px;margin-right:6px;accent-color:var(--green)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f6f9;padding:1em}
+dialog{width:min(85%,950px);border:1px solid var(--line);border-radius:10px;padding:22px;color:inherit}
+dialog::backdrop{background:#163e5550}dialog button{float:right}
+#total{font-weight:600;color:var(--green)}summary{cursor:pointer;color:var(--green)}
+</style>
+<h1>gfx1100 · 离线排程比较</h1>
+<p>吞吐为理论上界，时间为下界。切换场景查看名次变化，点击候选查看跨场景表现和参考顺序。最大损失按各场景最佳吞吐计算。</p>
+<label>场景 <select id="env"></select></label>
+<label>筛选 <input id="query" placeholder="编号、结构、b128、取指"></label>
+<label><input type="checkbox" id="front">只看场景非支配解</label>
+<span id="total"></span>
+<section>
+<table id="main"><thead><tr><th>排名</th><th>候选 ID</th><th>MNK / 输入路径 / 写回 / 预取</th><th>VMEM 余量</th>
+<th id="unit"></th><th>周期/轮</th><th>主循环 µs/轮</th><th>最大损失</th><th>VGPR</th><th>稳态活跃峰值</th><th>最短释放间隔（操作）</th><th>可增片段上限</th><th>LDS KiB</th><th>保留原因</th></tr></thead><tbody></tbody></table>
+</section>
+<p>VMEM 余量为当前情景下最窄的读取窗口扣除完成时间，单位为 GFX 周期。场景排名包含所有候选。</p>
+<dialog>
+<button>关闭</button><h2 id="title"></h2><p id="shape"></p>
+<div id="space"></div>
+<table><thead><tr><th>排名</th><th>场景</th><th>吞吐</th><th>GFX 周期/轮</th><th>主循环 µs/轮</th></tr></thead><tbody id="scores"></tbody></table>
+<p id="wait"></p><strong>可重排的参考顺序</strong>
+<p>L 为预取，W 为写入，F 为释放，P 为发布，R 为读片段，O 为等片段，C 为计算。</p>
+<pre id="order"></pre><p id="risk"></p>
+<details><summary>查看完整索引记录</summary><pre id="raw"></pre></details>
+</dialog>
+<script id="index" type="application/json"><!--DATA--></script>
+<script>
+const get=id=>document.getElementById(id), data=JSON.parse(get('index').textContent);
+const env=get('env'),dialog=document.querySelector('dialog'),items=data.candidates;
+const names={near:'近似等价',robust:'稳健',structure:'结构代表',tie:'同分',scenario_front:'场景前沿',
+ resource_front:'资源前沿',low_vgpr:'低 VGPR',low_sync:'少同步',low_lds:'低 LDS',compute:'计算占比',vmem_overlap:'访存重叠'};
+const scene=s=>({nominal:'名义',low_latency:'低延迟',high_latency:'高延迟'})[s]||s;
+const label=s=>s.startsWith('best:')?scene(s.slice(5))+'最优':names[s]||s;
+const shape=r=>[r.problem.m,r.problem.n,r.problem.k].join('×');
+get('unit').textContent=(data.objective==='kernel'?'整核':'稳态')+(data.dtype==='int8'?' TOPS':' TFLOP/s');
+for(const name of Object.keys(items[0].rates)) env.add(new Option(scene(name),name));
+const pipeline=r=>(r.structure.staged||'直读')+(r.structure.cells ? ' · 合成 '+[r.structure.cells,...(r.structure.phases||[])].map(g=>g.length).join('/')+' 组' : '');
+function transfer(r){
+ const output=r.writeback?'LDS → b'+r.writeback.width_B*8+' · '+(r.writeback.layout||'compact')+' × '+(r.writeback.fragments_per_pass||1):'直接写 b32';
+ return output+' · 数据 '+r.tile.prefetch+' TileK · 取指 '+(r.inst_prefetch_distance||'默认');
+}
+function description(r){
+ const s=r.structure;
+ if(!s.cells)return 'copy 槽 '+s.copies+' · 片段套数 '+r.tile.vgpr_buffers+' · 预取 '+r.tile.prefetch+
+     ' 个 TileK · 提前写 '+s.write_lead+' 块 · 提前读 '+s.read_lead+' 个 sub-K';
+ return [pipeline(r),...s.rings.map(([x,lds,copy,d,w])=>x+' LDS '+lds+' 槽，copy '+copy+' 槽，提前读/写 '+d+'/'+w+' 个 TileK'),
+     ...s.leads.map((row,i)=>'AB'[i]+' 片段深度 ['+s.fragment_depths[i]+']，提前 ['+row+'] 个 sub-K')].join(' · ');
+}
+function show(r){
+ get('title').textContent=r.id+' · '+shape(r);
+ get('shape').textContent=r.problem.dtype+' / '+r.problem.layout+' · '+r.family+' · '+transfer(r)+' · '+description(r);
+ const space=get('space');
+ space.replaceChildren();
+ if(r.product_space){
+  const {outputs,distances}=r.product_space;
+  const note=document.createElement('p');
+  note.textContent='该主循环可选的取指距离 · '+distances.map(d=>d??'硬件默认').join(' / ')+
+      '。下表是合法写回路径的静态开销，未计入主循环吞吐。';
+  if(r.kernel_interval){
+   const cycles=x=>Math.round(x.estimate)+' ['+Math.round(x.lower)+'–'+Math.round(x.upper)+']';
+   note.textContent+=' 当前写回 '+cycles(r.epilogue_interval)+'，整核 '+cycles(r.kernel_interval)+
+      ' SCLK。经验区间未获证明，不能单独用于硬剪枝。';
+  }
+  if(outputs.some(o=>o.store_pipelines))
+   note.textContent+=' 写回第 t 拍发布 t、回读 t−1、写出 t−2。单槽读后覆盖，双槽交替。实际发射按冻结的 writeback.pipeline。';
+  const table=document.createElement('table');
+  const header=table.createTHead().insertRow();
+  for(const label of ['路径','物理容量 / 片','串行 SCLK','流水设计 · SCLK','写宽 / lane','全局写 / wave','DS 写 / wave','DS 读 / wave','LDS 流量 / TG (B)','LDS 分配 / TG (B)']){
+   const th=document.createElement('th');th.textContent=label;header.append(th);
+  }
+  const body=table.createTBody();
+  for(const opt of [...outputs].sort((a,b)=>(a.prediction?.estimate||0)-(b.prediction?.estimate||0))){
+   const tr=body.insertRow();
+   for(const value of [opt.route==='lds'?(opt.layout||'LDS 转排'):'直接写回',opt.fragments_per_pass||'—',
+       opt.prediction?Math.round(opt.prediction.estimate):'—',
+       opt.store_pipelines?.map(p=>(p.slots===opt.selected_slots?'已冻结 · ':'')+p.slots+'槽 × '+p.batch+'片，填充 '+p.fill+' / 稳态 '+p.steady+' / 排空 '+p.drain+'，末批 '+p.tail+' 片，'+Math.round(p.estimate)+' SCLK').join('；')||'—',opt.width_B*8+' bit',opt.stores_per_wave,
+       opt.ds_writes_per_wave||0,opt.ds_reads_per_wave||0,opt.transfer_B,opt.lds_allocated_B])
+    tr.insertCell().textContent=value;
+  }
+  space.append(note,table);
+ }
+ get('scores').replaceChildren();
+ for(const [name,s] of Object.entries(r.scenarios)){
+  const tr=get('scores').insertRow();
+  for(const v of [r.ranks[name],scene(name),s.rate.toFixed(3),s.cycles.toFixed(2),s.core_us.toFixed(4)]) tr.insertCell().textContent=v;
+ }
+ get('wait').textContent='名义稳态下界 '+r.bound.cycles.toFixed(2)+' 周期 · 资源下界占比 '+(r.bound.efficiency*100).toFixed(1)+
+ '% · 瓶颈 '+r.bottleneck+' · 依赖下界 '+r.bound.recurrence.toFixed(2);
+ get('order').textContent=r.reference_order.join(' → ');
+ get('risk').textContent='待验证项 '+r.risks.join(' / ');
+ get('raw').textContent=JSON.stringify(r,null,2);
+ dialog.showModal();
+}
+function render(){
+ const name=env.value,body=document.querySelector('#main tbody'),query=get('query').value.toLowerCase();
+ const rows=items.filter(r=>(!get('front').checked||r.reasons.includes('scenario_front'))&&
+ [r.id,r.family,shape(r),pipeline(r),transfer(r),...r.reasons,...r.reasons.map(label)].join(' ').toLowerCase().includes(query));
+ rows.sort((a,b)=>a.ranks[name]-b.ranks[name]);
+ body.replaceChildren();get('total').textContent=rows.length+' / '+items.length;
+ const max=items.reduce((v,r)=>Math.max(v,r.rates[name]),0);
+ for(const r of rows){
+  const tr=body.insertRow(),s=r.scenarios[name];
+  for(const v of [r.ranks[name],r.id,shape(r)+' / '+pipeline(r)+' / '+transfer(r),s.vmem_margin.toFixed(2),s.rate.toFixed(3),
+      s.cycles.toFixed(2),s.core_us.toFixed(4),(r.worst_loss*100).toFixed(2)+'%',r.vgpr,r.lifetime.peak,r.lifetime.min_gap,r.lifetime.spare_fragments,r.lds_B/1024])tr.insertCell().textContent=v;
+  const meter=document.createElement('meter');meter.max=max;meter.value=s.rate;tr.cells[4].prepend(meter);
+  const tags=tr.insertCell();
+  for(const tag of r.reasons){
+   const b=document.createElement('b');b.textContent=label(tag);b.title=tag;
+   if(tag==='robust'||tag==='best:'+name)b.className='key';
+   tags.append(b);
+  }
+  tr.tabIndex=0;tr.onclick=()=>show(r);tr.onkeydown=e=>{if(e.key==='Enter')show(r)};
+ }
+}
+dialog.querySelector('button').onclick=()=>dialog.close();
+for(const k of ['env','query','front'])get(k).oninput=render;
+render();
+</script></html>

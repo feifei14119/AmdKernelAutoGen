@@ -1,0 +1,162 @@
+{
+  "mnk": [
+    128,
+    64,
+    128
+  ],
+  "dtype": "bf16",
+  "output": "fp32",
+  "layout": "rrr",
+  "ld": [
+    128,
+    64,
+    64
+  ],
+  "accumulator": "fp32",
+  "clock": "auto",
+  "ring": 1024,
+  "warm": 1024,
+  "ring_cap": 1024,
+  "intervening_ab_bytes": 50282496,
+  "exceeds_twice_mall": false,
+  "reuse": "limited_rotation_cache_reuse_possible",
+  "rounds": 24,
+  "index": [
+    "ours",
+    "hipblas",
+    "rocwmma"
+  ],
+  "arms": {
+    "ours": {
+      "samples_us": [
+        2.760519506,
+        2.712744055,
+        2.722237259,
+        2.708446234,
+        2.721728524,
+        2.719970653,
+        2.71125976,
+        2.718486357,
+        2.722470788,
+        2.705517691,
+        2.716728486,
+        2.726259874,
+        2.706259722,
+        2.718486357,
+        2.720048884,
+        2.704306738,
+        2.714306582,
+        2.71930662,
+        2.766182646,
+        2.786299912,
+        2.786266617,
+        2.765791956,
+        2.785791876,
+        2.786807716
+      ],
+      "median_us": 2.7200097684999998,
+      "tflops": 0.7710089957347888,
+      "checked": 16384,
+      "max_abs": 9.53674e-07,
+      "max_scaled": 7.59959e-07
+    },
+    "hipblas": {
+      "samples_us": [
+        8.545705117,
+        8.556207642,
+        8.522653021,
+        8.539411239,
+        8.552378975,
+        8.520700037,
+        8.45956523,
+        8.471401408,
+        8.532106876,
+        8.458705619,
+        8.433392271,
+        8.444994688,
+        8.426870219,
+        8.425267413,
+        8.45499523,
+        8.466910571,
+        8.433861658,
+        8.802775294,
+        8.773399517,
+        8.722422644,
+        8.748688735,
+        8.779688738,
+        8.766992949,
+        8.802735247
+      ],
+      "median_us": 8.5273799485,
+      "tflops": 0.24593157718613176,
+      "checked": 16384,
+      "max_abs": 0.0,
+      "max_scaled": 0.0
+    },
+    "rocwmma": {
+      "samples_us": [
+        4.218750168,
+        4.187067505,
+        4.215740133,
+        4.215545021,
+        4.179723561,
+        4.19323938,
+        4.167417996,
+        4.193551838,
+        4.184294026,
+        4.19945037,
+        4.196403548,
+        4.156910349,
+        4.188825376,
+        4.183473531,
+        4.166169092,
+        4.173981491,
+        4.190114327,
+        4.162028432,
+        4.380235448,
+        4.366523586,
+        4.354891833,
+        4.367500078,
+        4.338554572,
+        4.366601352
+      ],
+      "median_us": 4.1933956089999995,
+      "tflops": 0.5001083121036864,
+      "checked": 16384,
+      "max_abs": 9.53674e-07,
+      "max_scaled": 7.15256e-07
+    }
+  },
+  "device": "Radeon RX 7900 XTX HIP 7.2 0000:03:00.0",
+  "verified": true,
+  "candidates": {
+    "ours": {
+      "co": "/tmp/gfx1100-serial-work/bf16_rrr_128x64x128_ld128x64x64_fp32-_l67t1_6/search/recommended.co",
+      "sha256": "509ed43417f2c39c7ba8186e215a693be6877f53e7fad5310bc67cb54c4f6462",
+      "symbol": "dense_1x1_w1x1_p8_direct__b128_guard_v1",
+      "grid": 32,
+      "threads": 32,
+      "abi": "b128_guard_v1"
+    }
+  },
+  "graph_execution": "one in flight, synchronize reset and each warm graph before timed events",
+  "reference": "independent scalar GPU, first/last, 2e-5*max(1,abs(ref))",
+  "rounding": "nearest 1/64 also required",
+  "llama": "not measured",
+  "benchmark": {
+    "command": [
+      "/opt/rocm/bin/hipcc",
+      "-O3",
+      "-std=c++17",
+      "--offload-arch=gfx1100",
+      "-I/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/rocWMMA/library/include",
+      "/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/external/fixed.cpp",
+      "-lhipblas"
+    ],
+    "source": "6b281593327bc237cea739e4f04bd01162db50b974c6d7c72911d5f5c32d1f2a",
+    "rocWMMA": "97562d33167f5dda32fa319cc5b4f62815bdd9e3",
+    "hipcc": 1768005062000000000
+  },
+  "executable": "77b3c4447c9d7a0b39f9610292d4de58e39e8ebd4b91fcbd9689997d7a6ba308",
+  "hipblas": "GemmEx library baseline, independent of llama.cpp"
+}

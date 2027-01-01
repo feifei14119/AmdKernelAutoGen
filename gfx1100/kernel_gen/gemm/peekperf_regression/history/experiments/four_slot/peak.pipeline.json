@@ -1,0 +1,1407 @@
+{
+  "pipeline_version": 1,
+  "problem": {
+    "m": 576,
+    "n": 768,
+    "k": 640,
+    "dtype": "fp16",
+    "layout": "rcr",
+    "padding": [
+      0,
+      0,
+      0
+    ],
+    "ld": [
+      640,
+      640,
+      768
+    ]
+  },
+  "block_mnk": [
+    96,
+    96,
+    32
+  ],
+  "wave_mn": [
+    48,
+    48
+  ],
+  "wave_grid_mn": [
+    2,
+    2
+  ],
+  "grid_mn": [
+    6,
+    8
+  ],
+  "m_fast": false,
+  "lds_pad": 0,
+  "wave_repeat_mn": [
+    3,
+    3
+  ],
+  "instruction": "v_wmma_f32_16x16x16_f16",
+  "tiles": 20,
+  "rounds": 20,
+  "tiles_per_round": 1,
+  "sub_k": 16,
+  "prefetch_tiles": 3,
+  "copy_slots": 2,
+  "lds_slots": 4,
+  "fragment_sets": 2,
+  "stagger": 2,
+  "grid": 48,
+  "waves_per_tg": 4,
+  "indexing": {
+    "id": "[operation, offset from round's first logical TileK, sub-K index]",
+    "round": "prologue = 0, coreloop = 0 .. rounds-1, epilogue = rounds-1",
+    "q": "round * tiles_per_round + offset. Omit events and references outside [0, tiles).",
+    "k": "((q + tg_id * stagger) % tiles) * TileK. Mask M/N/K edges and zero-fill A/B.",
+    "subK": "The half-open K range [sub * sub_k, (sub + 1) * sub_k) within the TileK.",
+    "slots": "copy = q % copy_slots, lds = q % lds_slots, frag = (q * (TileK/sub_k) + sub) % fragment_sets",
+    "acc": "The first acc reads zero. Each later acc consumes the previous sub-K result.",
+    "wait": "after identifies required producers. max_outstanding=0 drains the counter. Otherwise derive waitcnt from ISA transactions."
+  },
+  "pipeline": "auto",
+  "staged": "AB",
+  "allocation_policy": "dedicated",
+  "lds_layout": "xor16",
+  "copy_pack_bytes": 16,
+  "schedule": {
+    "structure": {
+      "staged": "AB",
+      "copies": 2,
+      "write_lead": 2,
+      "read_lead": 1
+    },
+    "order": [
+      "O0",
+      "R1",
+      "LA",
+      "WA",
+      "LB",
+      "WB",
+      "C0",
+      "O1",
+      "P",
+      "C1",
+      "R2"
+    ]
+  },
+  "vgpr_thread_groups": [
+    {
+      "thread_range": [
+        0,
+        128
+      ],
+      "vgpr_per_slot": {
+        "V_D": 72,
+        "Vfrag_A": 24,
+        "Vfrag_B": 24,
+        "Vcopy_A": 12,
+        "Vcopy_B": 12
+      }
+    }
+  ],
+  "lds_bank_degree": [
+    1,
+    1
+  ],
+  "resources": {
+    "vgpr_est": 248,
+    "vgpr_rounded": 264,
+    "vgpr_data_peak": 204,
+    "vgpr_temp_reserve": 20,
+    "vgpr_address_reserve": 12,
+    "lds_bytes": 49152,
+    "lds_allocated_B": 49152,
+    "lds_live_peak_B": 24576,
+    "resident_blocks_per_wgp_est": 2,
+    "vgpr_slot_allocation": 216,
+    "vgpr_remaining_per_lane": 8,
+    "lds_remaining_per_tg_B": 16384,
+    "assigned_tgs_per_wgp": [
+      1,
+      1
+    ],
+    "resident_tgs_per_wgp": [
+      1,
+      1
+    ],
+    "resident_waves_per_simd": [
+      1,
+      1
+    ],
+    "tg_rounds_per_wgp": [
+      1,
+      1
+    ]
+  },
+  "semantic_sha256": "a61decf98a3fbba19d947274e6a99b5cb9a84637c5a21dd25be399f07864752e",
+  "macro_bound": {
+    "resource": 612.0,
+    "recurrence": 402.1874999921487,
+    "cycles": 612.0,
+    "efficiency": 1.0,
+    "period_tiles": 1,
+    "period_cycles": 612.0,
+    "repeats": 1,
+    "window_gap": 0.0,
+    "structural_gap": 0.0,
+    "vmem_margin": 497.90999999999997,
+    "services": {
+      "Infinity Cache 读": 79.97801437037815,
+      "L1 读": 136.45032218532555,
+      "L2 读": 561.2977708251858,
+      "LDS": 480.7500000000001,
+      "发射": 55.0,
+      "同步": 15.0,
+      "显存读": 236.7211593688669,
+      "计算": 612.0
+    },
+    "critical": [],
+    "critical_path": {
+      "nodes": [
+        [
+          "acc",
+          0,
+          1
+        ],
+        [
+          "read_A",
+          0,
+          1
+        ],
+        [
+          "operands",
+          0,
+          1
+        ],
+        [
+          "acc",
+          0,
+          1
+        ]
+      ],
+      "latency": 402.1875,
+      "distance": 1,
+      "boundary": false,
+      "deficit_at_resource": 0.0
+    },
+    "edges": [
+      {
+        "source": [
+          "acc",
+          0,
+          0
+        ],
+        "target": [
+          "acc",
+          0,
+          1
+        ],
+        "lag": 31.7812,
+        "distance": 0,
+        "tight": false
+      },
+      {
+        "source": [
+          "acc",
+          0,
+          0
+        ],
+        "target": [
+          "read_A",
+          1,
+          0
+        ],
+        "lag": 306.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "acc",
+          0,
+          0
+        ],
+        "target": [
+          "read_B",
+          1,
+          0
+        ],
+        "lag": 306.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "acc",
+          0,
+          1
+        ],
+        "target": [
+          "acc",
+          0,
+          0
+        ],
+        "lag": 31.7812,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "acc",
+          0,
+          1
+        ],
+        "target": [
+          "read_A",
+          0,
+          1
+        ],
+        "lag": 306.0,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "acc",
+          0,
+          1
+        ],
+        "target": [
+          "read_B",
+          0,
+          1
+        ],
+        "lag": 306.0,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "copy_free_A",
+          3,
+          0
+        ],
+        "target": [
+          "load_A",
+          3,
+          0
+        ],
+        "lag": 0.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "copy_free_B",
+          3,
+          0
+        ],
+        "target": [
+          "load_B",
+          3,
+          0
+        ],
+        "lag": 0.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "load_A",
+          3,
+          0
+        ],
+        "target": [
+          "loaded_A",
+          2,
+          0
+        ],
+        "lag": 723.09,
+        "distance": 1,
+        "tight": true
+      },
+      {
+        "source": [
+          "load_B",
+          3,
+          0
+        ],
+        "target": [
+          "loaded_B",
+          2,
+          0
+        ],
+        "lag": 723.09,
+        "distance": 1,
+        "tight": true
+      },
+      {
+        "source": [
+          "loaded_A",
+          2,
+          0
+        ],
+        "target": [
+          "write_A",
+          2,
+          0
+        ],
+        "lag": 0.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "loaded_B",
+          2,
+          0
+        ],
+        "target": [
+          "write_B",
+          2,
+          0
+        ],
+        "lag": 0.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "operands",
+          0,
+          0
+        ],
+        "target": [
+          "acc",
+          0,
+          0
+        ],
+        "lag": 0.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "operands",
+          0,
+          1
+        ],
+        "target": [
+          "acc",
+          0,
+          1
+        ],
+        "lag": 0.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "published",
+          1,
+          0
+        ],
+        "target": [
+          "read_A",
+          0,
+          1
+        ],
+        "lag": 15.0,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "published",
+          1,
+          0
+        ],
+        "target": [
+          "read_A",
+          1,
+          0
+        ],
+        "lag": 15.0,
+        "distance": 0,
+        "tight": false
+      },
+      {
+        "source": [
+          "published",
+          1,
+          0
+        ],
+        "target": [
+          "read_B",
+          0,
+          1
+        ],
+        "lag": 15.0,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "published",
+          1,
+          0
+        ],
+        "target": [
+          "read_B",
+          1,
+          0
+        ],
+        "lag": 15.0,
+        "distance": 0,
+        "tight": false
+      },
+      {
+        "source": [
+          "published",
+          1,
+          0
+        ],
+        "target": [
+          "write_A",
+          2,
+          0
+        ],
+        "lag": 15.0,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "published",
+          1,
+          0
+        ],
+        "target": [
+          "write_B",
+          2,
+          0
+        ],
+        "lag": 15.0,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "published_wait",
+          1,
+          0
+        ],
+        "target": [
+          "published",
+          1,
+          0
+        ],
+        "lag": 0.0,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "read_A",
+          0,
+          1
+        ],
+        "target": [
+          "operands",
+          0,
+          1
+        ],
+        "lag": 96.18750000000003,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "read_A",
+          0,
+          1
+        ],
+        "target": [
+          "published_wait",
+          1,
+          0
+        ],
+        "lag": 96.18750000000003,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "read_A",
+          1,
+          0
+        ],
+        "target": [
+          "operands",
+          0,
+          0
+        ],
+        "lag": 96.18750000000003,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "read_A",
+          1,
+          0
+        ],
+        "target": [
+          "published_wait",
+          1,
+          0
+        ],
+        "lag": 96.18750000000003,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "read_B",
+          0,
+          1
+        ],
+        "target": [
+          "operands",
+          0,
+          1
+        ],
+        "lag": 96.18750000000003,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "read_B",
+          0,
+          1
+        ],
+        "target": [
+          "published_wait",
+          1,
+          0
+        ],
+        "lag": 96.18750000000003,
+        "distance": 0,
+        "tight": true
+      },
+      {
+        "source": [
+          "read_B",
+          1,
+          0
+        ],
+        "target": [
+          "operands",
+          0,
+          0
+        ],
+        "lag": 96.18750000000003,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "read_B",
+          1,
+          0
+        ],
+        "target": [
+          "published_wait",
+          1,
+          0
+        ],
+        "lag": 96.18750000000003,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "write_A",
+          2,
+          0
+        ],
+        "target": [
+          "copy_free_A",
+          3,
+          0
+        ],
+        "lag": 48.000000000000014,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "write_A",
+          2,
+          0
+        ],
+        "target": [
+          "published_wait",
+          1,
+          0
+        ],
+        "lag": 48.000000000000014,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "write_B",
+          2,
+          0
+        ],
+        "target": [
+          "copy_free_B",
+          3,
+          0
+        ],
+        "lag": 48.000000000000014,
+        "distance": 1,
+        "tight": false
+      },
+      {
+        "source": [
+          "write_B",
+          2,
+          0
+        ],
+        "target": [
+          "published_wait",
+          1,
+          0
+        ],
+        "lag": 48.000000000000014,
+        "distance": 1,
+        "tight": false
+      }
+    ],
+    "windows": [
+      {
+        "id": [
+          "acc",
+          0,
+          0
+        ],
+        "op": "wmma",
+        "count": 9,
+        "earliest": 0.0,
+        "latest": 274.2188,
+        "span": 306.0,
+        "ready_after": 306.0,
+        "slack": 274.2188,
+        "deadline": 306.0
+      },
+      {
+        "id": [
+          "acc",
+          0,
+          1
+        ],
+        "op": "wmma",
+        "count": 9,
+        "earliest": 96.18750000000003,
+        "latest": 306.0,
+        "span": 306.0,
+        "ready_after": 306.0,
+        "slack": 209.81249999999997,
+        "deadline": 821.8125
+      },
+      {
+        "id": [
+          "copy_free_A",
+          3,
+          0
+        ],
+        "op": "wait_lds",
+        "count": 0,
+        "earliest": 0.0,
+        "latest": 497.90999999999997,
+        "span": 0.0,
+        "ready_after": 0.0,
+        "slack": 497.90999999999997,
+        "deadline": 497.90999999999997
+      },
+      {
+        "id": [
+          "copy_free_B",
+          3,
+          0
+        ],
+        "op": "wait_lds",
+        "count": 0,
+        "earliest": 0.0,
+        "latest": 497.90999999999997,
+        "span": 0.0,
+        "ready_after": 0.0,
+        "slack": 497.90999999999997,
+        "deadline": 497.90999999999997
+      },
+      {
+        "id": [
+          "load_A",
+          3,
+          0
+        ],
+        "op": "global_load",
+        "count": 3,
+        "earliest": 0.0,
+        "latest": 497.90999999999997,
+        "span": 3,
+        "ready_after": 723.09,
+        "slack": 497.90999999999997,
+        "deadline": 1221.0,
+        "window": 1221.0,
+        "margin": 497.90999999999997
+      },
+      {
+        "id": [
+          "load_B",
+          3,
+          0
+        ],
+        "op": "global_load",
+        "count": 3,
+        "earliest": 0.0,
+        "latest": 497.90999999999997,
+        "span": 3,
+        "ready_after": 723.09,
+        "slack": 497.90999999999997,
+        "deadline": 1221.0,
+        "window": 1221.0,
+        "margin": 497.90999999999997
+      },
+      {
+        "id": [
+          "loaded_A",
+          2,
+          0
+        ],
+        "op": "wait_vmem",
+        "count": 0,
+        "earliest": 111.09000000000003,
+        "latest": 609.0,
+        "span": 0.0,
+        "ready_after": 0.0,
+        "slack": 497.90999999999997,
+        "deadline": 609.0
+      },
+      {
+        "id": [
+          "loaded_B",
+          2,
+          0
+        ],
+        "op": "wait_vmem",
+        "count": 0,
+        "earliest": 111.09000000000003,
+        "latest": 609.0,
+        "span": 0.0,
+        "ready_after": 0.0,
+        "slack": 497.90999999999997,
+        "deadline": 609.0
+      },
+      {
+        "id": [
+          "operands",
+          0,
+          0
+        ],
+        "op": "wait_lds",
+        "count": 0,
+        "earliest": 0.0,
+        "latest": 274.2188,
+        "span": 0.0,
+        "ready_after": 0.0,
+        "slack": 274.2188,
+        "deadline": 274.2188
+      },
+      {
+        "id": [
+          "operands",
+          0,
+          1
+        ],
+        "op": "wait_lds",
+        "count": 0,
+        "earliest": 96.18750000000003,
+        "latest": 306.0,
+        "span": 0.0,
+        "ready_after": 0.0,
+        "slack": 209.81249999999997,
+        "deadline": 306.0
+      },
+      {
+        "id": [
+          "published",
+          1,
+          0
+        ],
+        "op": "barrier",
+        "count": 1,
+        "earliest": 96.18750000000003,
+        "latest": 591.0,
+        "span": 15.0,
+        "ready_after": 15.0,
+        "slack": 494.8125,
+        "deadline": 606.0
+      },
+      {
+        "id": [
+          "published_wait",
+          1,
+          0
+        ],
+        "op": "wait_lds",
+        "count": 0,
+        "earliest": 96.18750000000003,
+        "latest": 591.0,
+        "span": 0.0,
+        "ready_after": 0.0,
+        "slack": 494.8125,
+        "deadline": 591.0
+      },
+      {
+        "id": [
+          "read_A",
+          0,
+          1
+        ],
+        "op": "ds_read",
+        "count": 6,
+        "earliest": 0.0,
+        "latest": 209.81249999999997,
+        "span": 6,
+        "ready_after": 96.18750000000003,
+        "slack": 209.81249999999997,
+        "deadline": 306.0,
+        "window": 306.0,
+        "margin": 209.81249999999997
+      },
+      {
+        "id": [
+          "read_A",
+          1,
+          0
+        ],
+        "op": "ds_read",
+        "count": 6,
+        "earliest": 306.0,
+        "latest": 606.0,
+        "span": 6,
+        "ready_after": 96.18750000000003,
+        "slack": 300.0,
+        "deadline": 886.2188,
+        "window": 580.2188,
+        "margin": 484.0313
+      },
+      {
+        "id": [
+          "read_B",
+          0,
+          1
+        ],
+        "op": "ds_read",
+        "count": 6,
+        "earliest": 0.0,
+        "latest": 209.81249999999997,
+        "span": 6,
+        "ready_after": 96.18750000000003,
+        "slack": 209.81249999999997,
+        "deadline": 306.0,
+        "window": 306.0,
+        "margin": 209.81249999999997
+      },
+      {
+        "id": [
+          "read_B",
+          1,
+          0
+        ],
+        "op": "ds_read",
+        "count": 6,
+        "earliest": 306.0,
+        "latest": 606.0,
+        "span": 6,
+        "ready_after": 96.18750000000003,
+        "slack": 300.0,
+        "deadline": 886.2188,
+        "window": 580.2188,
+        "margin": 484.0313
+      },
+      {
+        "id": [
+          "write_A",
+          2,
+          0
+        ],
+        "op": "ds_write",
+        "count": 3,
+        "earliest": 111.09000000000003,
+        "latest": 609.0,
+        "span": 3,
+        "ready_after": 48.000000000000014,
+        "slack": 497.90999999999997,
+        "deadline": 1109.9099999999999,
+        "window": 998.8199999999998,
+        "margin": 950.8199999999998
+      },
+      {
+        "id": [
+          "write_B",
+          2,
+          0
+        ],
+        "op": "ds_write",
+        "count": 3,
+        "earliest": 111.09000000000003,
+        "latest": 609.0,
+        "span": 3,
+        "ready_after": 48.000000000000014,
+        "slack": 497.90999999999997,
+        "deadline": 1109.9099999999999,
+        "window": 998.8199999999998,
+        "margin": 950.8199999999998
+      }
+    ],
+    "upper_Tops": 114.819072
+  },
+  "model_timing": {
+    "unit": "sclk",
+    "role": "illustrative",
+    "phases": {
+      "prologue": [
+        {
+          "count": 72,
+          "span": 72,
+          "ready_after": 72,
+          "services": {
+            "发射": 72
+          }
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 723.09,
+          "services": {
+            "L1 读": 68.22516109266277,
+            "L2 读": 280.6488854125929,
+            "Infinity Cache 读": 34.276291873019204,
+            "显存读": 101.45192544380009,
+            "发射": 3
+          }
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 723.09,
+          "services": {
+            "L1 读": 68.22516109266277,
+            "L2 读": 280.6488854125929,
+            "Infinity Cache 读": 45.70172249735894,
+            "显存读": 135.2692339250668,
+            "发射": 3
+          }
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 723.09,
+          "services": {
+            "L1 读": 68.22516109266277,
+            "L2 读": 280.6488854125929,
+            "Infinity Cache 读": 34.276291873019204,
+            "显存读": 101.45192544380009,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 48.000000000000014,
+          "services": {
+            "LDS": 48.000000000000014,
+            "发射": 3
+          }
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 723.09,
+          "services": {
+            "L1 读": 68.22516109266277,
+            "L2 读": 280.6488854125929,
+            "Infinity Cache 读": 45.70172249735894,
+            "显存读": 135.2692339250668,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 48.000000000000014,
+          "services": {
+            "LDS": 48.000000000000014,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 723.09,
+          "services": {
+            "L1 读": 68.22516109266277,
+            "L2 读": 280.6488854125929,
+            "Infinity Cache 读": 34.276291873019204,
+            "显存读": 101.45192544380009,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 48.000000000000014,
+          "services": {
+            "LDS": 48.000000000000014,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 723.09,
+          "services": {
+            "L1 读": 68.22516109266277,
+            "L2 读": 280.6488854125929,
+            "Infinity Cache 读": 45.70172249735894,
+            "显存读": 135.2692339250668,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 48.000000000000014,
+          "services": {
+            "LDS": 48.000000000000014,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 1,
+          "span": 15.0,
+          "ready_after": 15.0,
+          "services": {
+            "发射": 1,
+            "同步": 15.0
+          }
+        },
+        {
+          "count": 6,
+          "span": 6,
+          "ready_after": 96.18750000000003,
+          "services": {
+            "LDS": 96.18750000000003,
+            "发射": 6
+          }
+        },
+        {
+          "count": 6,
+          "span": 6,
+          "ready_after": 96.18750000000003,
+          "services": {
+            "LDS": 96.18750000000003,
+            "发射": 6
+          }
+        }
+      ],
+      "coreloop": [
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 6,
+          "span": 6,
+          "ready_after": 96.18750000000003,
+          "services": {
+            "LDS": 96.18750000000003,
+            "发射": 6
+          }
+        },
+        {
+          "count": 6,
+          "span": 6,
+          "ready_after": 96.18750000000003,
+          "services": {
+            "LDS": 96.18750000000003,
+            "发射": 6
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 723.09,
+          "services": {
+            "L1 读": 68.22516109266277,
+            "L2 读": 280.6488854125929,
+            "Infinity Cache 读": 34.276291873019204,
+            "显存读": 101.45192544380009,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 48.000000000000014,
+          "services": {
+            "LDS": 48.000000000000014,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 723.09,
+          "services": {
+            "L1 读": 68.22516109266277,
+            "L2 读": 280.6488854125929,
+            "Infinity Cache 读": 45.70172249735894,
+            "显存读": 135.2692339250668,
+            "发射": 3
+          }
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 3,
+          "span": 3,
+          "ready_after": 48.000000000000014,
+          "services": {
+            "LDS": 48.000000000000014,
+            "发射": 3
+          }
+        },
+        {
+          "count": 9,
+          "span": 306.0,
+          "ready_after": 306.0,
+          "services": {
+            "发射": 9,
+            "计算": 306.0
+          },
+          "acc_reuse": 31.7812
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 0,
+          "span": 0.0,
+          "ready_after": 0.0,
+          "services": {}
+        },
+        {
+          "count": 1,
+          "span": 15.0,
+          "ready_after": 15.0,
+          "services": {
+            "发射": 1,
+            "同步": 15.0
+          }
+        },
+        {
+          "count": 9,
+          "span": 306.0,
+          "ready_after": 306.0,
+          "services": {
+            "发射": 9,
+            "计算": 306.0
+          },
+          "acc_reuse": 31.7812
+        },
+        {
+          "count": 6,
+          "span": 6,
+          "ready_after": 96.18750000000003,
+          "services": {
+            "LDS": 96.18750000000003,
+            "发射": 6
+          }
+        },
+        {
+          "count": 6,
+          "span": 6,
+          "ready_after": 96.18750000000003,
+          "services": {
+            "LDS": 96.18750000000003,
+            "发射": 6
+          }
+        }
+      ],
+      "epilogue": [
+        {
+          "count": 72,
+          "span": 72,
+          "ready_after": 5060.819193141356,
+          "services": {
+            "显存写": 5060.819193141356,
+            "发射": 72
+          }
+        }
+      ]
+    }
+  },
+  "order_role": "reference_only",
+  "launch_contract": {
+    "shape": "full_tiles",
+    "tile": [
+      96,
+      96,
+      32
+    ],
+    "offset_bits": 32,
+    "ld_multiple": [
+      8,
+      8,
+      1
+    ]
+  },
+  "clocks": {
+    "gfx_MHz": 2482,
+    "mem_MHz": 1249,
+    "dram_read_mem_cycles": 119.1235810039141
+  },
+  "symbol": "s_a61decf98a3fbba1",
+  "kernel_symbol": "gemm_fp16_1tg_4wv_48Mx2_48Nx2_32K_4buff_auto_a61decf98a3fbba1",
+  "strategies": [
+    "peek-perf"
+  ],
+  "plan_sha256": "b5160795f91aa536870a6467a083587f5b36f4498a23cf564d03ab888a6749f1",
+  "phases": {
+    "prologue": [
+      {"id": ["zero", 0, 0], "op": "clear", "src": [], "dst": ["V_D"], "after": [], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 72, "vgpr_live_delta_max": 72, "lds_live_delta_B": 0}},
+      {"id": ["load_A", 0, 0], "op": "global_load", "src": ["A[tgM,k:k+TileK]"], "dst": ["Vcopy_A[0]"], "after": [], "operand": "A", "access_scope": "tg", "access": {"operand": "A", "scope": "tg", "k_elements": 32, "payload_B": 6144, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 12, "vgpr_live_delta_max": 12, "lds_live_delta_B": 0}},
+      {"id": ["load_B", 0, 0], "op": "global_load", "src": ["B[k:k+TileK,tgN]"], "dst": ["Vcopy_B[0]"], "after": [], "operand": "B", "access_scope": "tg", "access": {"operand": "B", "scope": "tg", "k_elements": 32, "payload_B": 6144, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 12, "vgpr_live_delta_max": 12, "lds_live_delta_B": 0}},
+      {"id": ["load_A", 1, 0], "op": "global_load", "src": ["A[tgM,k:k+TileK]"], "dst": ["Vcopy_A[1]"], "after": [], "operand": "A", "access_scope": "tg", "access": {"operand": "A", "scope": "tg", "k_elements": 32, "payload_B": 6144, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 12, "vgpr_live_delta_max": 12, "lds_live_delta_B": 0}},
+      {"id": ["loaded_A", 0, 0], "op": "wait_vmem", "src": [], "dst": [], "after": [["load_A", 0, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["write_A", 0, 0], "op": "ds_write", "src": ["Vcopy_A[0]"], "dst": ["LDS_A[0]"], "after": [["loaded_A", 0, 0]], "operand": "A", "access_scope": "tg", "access": {"operand": "A", "scope": "tg", "k_elements": 32, "payload_B": 6144, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 12, "vgpr_write_max": 0, "vgpr_live_delta_max": -12, "lds_live_delta_B": 6144}},
+      {"id": ["load_B", 1, 0], "op": "global_load", "src": ["B[k:k+TileK,tgN]"], "dst": ["Vcopy_B[1]"], "after": [], "operand": "B", "access_scope": "tg", "access": {"operand": "B", "scope": "tg", "k_elements": 32, "payload_B": 6144, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 12, "vgpr_live_delta_max": 12, "lds_live_delta_B": 0}},
+      {"id": ["loaded_B", 0, 0], "op": "wait_vmem", "src": [], "dst": [], "after": [["load_B", 0, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["write_B", 0, 0], "op": "ds_write", "src": ["Vcopy_B[0]"], "dst": ["LDS_B[0]"], "after": [["loaded_B", 0, 0]], "operand": "B", "access_scope": "tg", "access": {"operand": "B", "scope": "tg", "k_elements": 32, "payload_B": 6144, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 12, "vgpr_write_max": 0, "vgpr_live_delta_max": -12, "lds_live_delta_B": 6144}},
+      {"id": ["copy_free_A", 2, 0], "op": "wait_lds", "src": [], "dst": [], "after": [["write_A", 0, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["load_A", 2, 0], "op": "global_load", "src": ["A[tgM,k:k+TileK]"], "dst": ["Vcopy_A[0]"], "after": [["copy_free_A", 2, 0]], "operand": "A", "access_scope": "tg", "access": {"operand": "A", "scope": "tg", "k_elements": 32, "payload_B": 6144, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 12, "vgpr_live_delta_max": 12, "lds_live_delta_B": 0}},
+      {"id": ["loaded_A", 1, 0], "op": "wait_vmem", "src": [], "dst": [], "after": [["load_A", 1, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["write_A", 1, 0], "op": "ds_write", "src": ["Vcopy_A[1]"], "dst": ["LDS_A[1]"], "after": [["loaded_A", 1, 0]], "operand": "A", "access_scope": "tg", "access": {"operand": "A", "scope": "tg", "k_elements": 32, "payload_B": 6144, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 12, "vgpr_write_max": 0, "vgpr_live_delta_max": -12, "lds_live_delta_B": 6144}},
+      {"id": ["copy_free_B", 2, 0], "op": "wait_lds", "src": [], "dst": [], "after": [["write_B", 0, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["load_B", 2, 0], "op": "global_load", "src": ["B[k:k+TileK,tgN]"], "dst": ["Vcopy_B[0]"], "after": [["copy_free_B", 2, 0]], "operand": "B", "access_scope": "tg", "access": {"operand": "B", "scope": "tg", "k_elements": 32, "payload_B": 6144, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 12, "vgpr_live_delta_max": 12, "lds_live_delta_B": 0}},
+      {"id": ["loaded_B", 1, 0], "op": "wait_vmem", "src": [], "dst": [], "after": [["load_B", 1, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["write_B", 1, 0], "op": "ds_write", "src": ["Vcopy_B[1]"], "dst": ["LDS_B[1]"], "after": [["loaded_B", 1, 0]], "operand": "B", "access_scope": "tg", "access": {"operand": "B", "scope": "tg", "k_elements": 32, "payload_B": 6144, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 12, "vgpr_write_max": 0, "vgpr_live_delta_max": -12, "lds_live_delta_B": 6144}},
+      {"id": ["published_wait", 0, 0], "op": "wait_lds", "src": [], "dst": [], "after": [["write_A", 0, 0], ["write_B", 0, 0]], "max_outstanding": 0, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["published", 0, 0], "op": "barrier", "src": [], "dst": [], "after": [["published_wait", 0, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["read_A", 0, 0], "op": "ds_read", "src": ["LDS_A[0][waveM,subK]"], "dst": ["Vfrag_A[0]"], "after": [["published", 0, 0]], "after_issue": [], "operand": "A", "access_scope": "wave", "access": {"operand": "A", "scope": "wave", "k_elements": 16, "payload_B": 3072, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 24, "vgpr_live_delta_max": 24, "lds_live_delta_B": 0}},
+      {"id": ["read_B", 0, 0], "op": "ds_read", "src": ["LDS_B[0][subK,waveN]"], "dst": ["Vfrag_B[0]"], "after": [["published", 0, 0]], "after_issue": [], "operand": "B", "access_scope": "wave", "access": {"operand": "B", "scope": "wave", "k_elements": 16, "payload_B": 3072, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 24, "vgpr_live_delta_max": 24, "lds_live_delta_B": 0}}
+    ],
+    "coreloop": [
+      {"id": ["operands", 0, 0], "op": "wait_lds", "src": [], "dst": [], "after": [["read_A", 0, 0], ["read_B", 0, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["read_A", 0, 1], "op": "ds_read", "src": ["LDS_A[{lds}][waveM,subK]"], "dst": ["Vfrag_A[{frag}]"], "after": [["published", 0, 0], ["acc", -1, 1]], "after_issue": [["acc", -1, 1]], "operand": "A", "access_scope": "wave", "access": {"operand": "A", "scope": "wave", "k_elements": 16, "payload_B": 3072, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 24, "vgpr_live_delta_max": 24, "lds_live_delta_B": -6144}},
+      {"id": ["read_B", 0, 1], "op": "ds_read", "src": ["LDS_B[{lds}][subK,waveN]"], "dst": ["Vfrag_B[{frag}]"], "after": [["published", 0, 0], ["acc", -1, 1]], "after_issue": [["acc", -1, 1]], "operand": "B", "access_scope": "wave", "access": {"operand": "B", "scope": "wave", "k_elements": 16, "payload_B": 3072, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 24, "vgpr_live_delta_max": 24, "lds_live_delta_B": -6144}},
+      {"id": ["copy_free_A", 3, 0], "op": "wait_lds", "src": [], "dst": [], "after": [["write_A", 1, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["load_A", 3, 0], "op": "global_load", "src": ["A[tgM,k:k+TileK]"], "dst": ["Vcopy_A[{copy}]"], "after": [["copy_free_A", 3, 0]], "operand": "A", "access_scope": "tg", "access": {"operand": "A", "scope": "tg", "k_elements": 32, "payload_B": 6144, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 12, "vgpr_live_delta_max": 12, "lds_live_delta_B": 0}},
+      {"id": ["loaded_A", 2, 0], "op": "wait_vmem", "src": [], "dst": [], "after": [["load_A", 2, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["write_A", 2, 0], "op": "ds_write", "src": ["Vcopy_A[{copy}]"], "dst": ["LDS_A[{lds}]"], "after": [["loaded_A", 2, 0], ["published", 0, 0]], "operand": "A", "access_scope": "tg", "access": {"operand": "A", "scope": "tg", "k_elements": 32, "payload_B": 6144, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 12, "vgpr_write_max": 0, "vgpr_live_delta_max": -12, "lds_live_delta_B": 6144}},
+      {"id": ["copy_free_B", 3, 0], "op": "wait_lds", "src": [], "dst": [], "after": [["write_B", 1, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["load_B", 3, 0], "op": "global_load", "src": ["B[k:k+TileK,tgN]"], "dst": ["Vcopy_B[{copy}]"], "after": [["copy_free_B", 3, 0]], "operand": "B", "access_scope": "tg", "access": {"operand": "B", "scope": "tg", "k_elements": 32, "payload_B": 6144, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 12, "vgpr_live_delta_max": 12, "lds_live_delta_B": 0}},
+      {"id": ["loaded_B", 2, 0], "op": "wait_vmem", "src": [], "dst": [], "after": [["load_B", 2, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["write_B", 2, 0], "op": "ds_write", "src": ["Vcopy_B[{copy}]"], "dst": ["LDS_B[{lds}]"], "after": [["loaded_B", 2, 0], ["published", 0, 0]], "operand": "B", "access_scope": "tg", "access": {"operand": "B", "scope": "tg", "k_elements": 32, "payload_B": 6144, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 12, "vgpr_write_max": 0, "vgpr_live_delta_max": -12, "lds_live_delta_B": 6144}},
+      {"id": ["acc", 0, 0], "op": "wmma", "src": ["Vfrag_A[{frag}][i]", "Vfrag_B[{frag}][j]", "V_D[i,j]"], "dst": ["V_D[i,j]"], "after": [["operands", 0, 0], ["acc", -1, 1]], "count": 9, "acc_range": [0, 9], "retire_fragments": true, "usage": {"vgpr_read_max": 120, "vgpr_write_max": 72, "vgpr_live_delta_max": -48, "lds_live_delta_B": 0}},
+      {"id": ["operands", 0, 1], "op": "wait_lds", "src": [], "dst": [], "after": [["read_A", 0, 1], ["read_B", 0, 1]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["published_wait", 1, 0], "op": "wait_lds", "src": [], "dst": [], "after": [["write_A", 1, 0], ["write_B", 1, 0], ["read_A", 0, 0], ["read_A", 0, 1], ["read_B", 0, 0], ["read_B", 0, 1]], "max_outstanding": 0, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["published", 1, 0], "op": "barrier", "src": [], "dst": [], "after": [["published_wait", 1, 0]], "usage": {"vgpr_read_max": 0, "vgpr_write_max": 0, "vgpr_live_delta_max": 0, "lds_live_delta_B": 0}},
+      {"id": ["acc", 0, 1], "op": "wmma", "src": ["Vfrag_A[{frag}][i]", "Vfrag_B[{frag}][j]", "V_D[i,j]"], "dst": ["V_D[i,j]"], "after": [["operands", 0, 1], ["acc", 0, 0]], "count": 9, "acc_range": [0, 9], "retire_fragments": true, "usage": {"vgpr_read_max": 120, "vgpr_write_max": 72, "vgpr_live_delta_max": -48, "lds_live_delta_B": 0}},
+      {"id": ["read_A", 1, 0], "op": "ds_read", "src": ["LDS_A[{lds}][waveM,subK]"], "dst": ["Vfrag_A[{frag}]"], "after": [["published", 1, 0], ["acc", 0, 0]], "after_issue": [["acc", 0, 0]], "operand": "A", "access_scope": "wave", "access": {"operand": "A", "scope": "wave", "k_elements": 16, "payload_B": 3072, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 24, "vgpr_live_delta_max": 24, "lds_live_delta_B": 0}},
+      {"id": ["read_B", 1, 0], "op": "ds_read", "src": ["LDS_B[{lds}][subK,waveN]"], "dst": ["Vfrag_B[{frag}]"], "after": [["published", 1, 0], ["acc", 0, 0]], "after_issue": [["acc", 0, 0]], "operand": "B", "access_scope": "wave", "access": {"operand": "B", "scope": "wave", "k_elements": 16, "payload_B": 3072, "bank_factor": 1, "width_B": 16}, "usage": {"vgpr_read_max": 0, "vgpr_write_max": 24, "vgpr_live_delta_max": 24, "lds_live_delta_B": 0}}
+    ],
+    "epilogue": [
+      {"id": ["store", 0, 0], "op": "global_store", "src": ["V_D"], "dst": ["C[tgM,tgN]"], "after": [["acc", 0, 1]], "access": {"operand": "C", "scope": "tg", "width_B": 4, "payload_B": 36864}, "usage": {"vgpr_read_max": 72, "vgpr_write_max": 0, "vgpr_live_delta_max": -72, "lds_live_delta_B": 0}}
+    ]
+  }
+}

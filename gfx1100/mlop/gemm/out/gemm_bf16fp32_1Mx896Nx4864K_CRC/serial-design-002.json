@@ -1,0 +1,1002 @@
+{
+  "source_commit": "df4f8f55e20efdd245cb37720e74b8437b634546",
+  "commands": [
+    [
+      "/usr/bin/python3",
+      "-B",
+      "-m",
+      "S3_asm.decode",
+      "--mnk",
+      "1",
+      "896",
+      "4864",
+      "--ld",
+      "4864",
+      "4864",
+      "896",
+      "--layout",
+      "rcr",
+      "--dtype",
+      "bf16",
+      "--output",
+      "fp32",
+      "--count",
+      "4",
+      "--out",
+      "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled"
+    ]
+  ],
+  "manifest": {
+    "arch": "gfx1100",
+    "abi": [
+      "A",
+      "B",
+      "C",
+      "M",
+      "N",
+      "K",
+      "lda",
+      "ldb",
+      "ldc"
+    ],
+    "mode": "fixed",
+    "plans": [
+      {
+        "problem": {
+          "m": 1,
+          "n": 896,
+          "k": 4864,
+          "dtype": "bf16",
+          "output": "fp32",
+          "lda": 4864,
+          "ldb": 4864,
+          "ldc": 896,
+          "layout": "rcr"
+        },
+        "lanes": 16,
+        "parts": 1,
+        "waves": 1,
+        "unroll": 2,
+        "symbol": "decode_l16_p1_w1_u2",
+        "grid": 112,
+        "threads": 32,
+        "vector_axis": "N",
+        "tile_m": 1,
+        "tile_n": 8,
+        "tile_k": 128,
+        "columns": 4,
+        "steps": 38,
+        "vm_requests": 10,
+        "lds": 0,
+        "accumulator": "fp32"
+      },
+      {
+        "problem": {
+          "m": 1,
+          "n": 896,
+          "k": 4864,
+          "dtype": "bf16",
+          "output": "fp32",
+          "lda": 4864,
+          "ldb": 4864,
+          "ldc": 896,
+          "layout": "rcr"
+        },
+        "lanes": 8,
+        "parts": 1,
+        "waves": 1,
+        "unroll": 4,
+        "symbol": "decode_l8_p1_w1_u4",
+        "grid": 56,
+        "threads": 32,
+        "vector_axis": "N",
+        "tile_m": 1,
+        "tile_n": 16,
+        "tile_k": 64,
+        "columns": 4,
+        "steps": 76,
+        "vm_requests": 20,
+        "lds": 0,
+        "accumulator": "fp32"
+      },
+      {
+        "problem": {
+          "m": 1,
+          "n": 896,
+          "k": 4864,
+          "dtype": "bf16",
+          "output": "fp32",
+          "lda": 4864,
+          "ldb": 4864,
+          "ldc": 896,
+          "layout": "rcr"
+        },
+        "lanes": 16,
+        "parts": 2,
+        "waves": 1,
+        "unroll": 2,
+        "symbol": "decode_l16_p2_w1_u2",
+        "grid": 224,
+        "threads": 32,
+        "vector_axis": "N",
+        "tile_m": 1,
+        "tile_n": 4,
+        "tile_k": 128,
+        "columns": 2,
+        "steps": 38,
+        "vm_requests": 6,
+        "lds": 0,
+        "accumulator": "fp32"
+      },
+      {
+        "problem": {
+          "m": 1,
+          "n": 896,
+          "k": 4864,
+          "dtype": "bf16",
+          "output": "fp32",
+          "lda": 4864,
+          "ldb": 4864,
+          "ldc": 896,
+          "layout": "rcr"
+        },
+        "lanes": 8,
+        "parts": 4,
+        "waves": 1,
+        "unroll": 4,
+        "symbol": "decode_l8_p4_w1_u4",
+        "grid": 224,
+        "threads": 32,
+        "vector_axis": "N",
+        "tile_m": 1,
+        "tile_n": 4,
+        "tile_k": 64,
+        "columns": 1,
+        "steps": 76,
+        "vm_requests": 8,
+        "lds": 0,
+        "accumulator": "fp32"
+      }
+    ],
+    "candidates": [
+      {
+        "name": "decode_l16_p1_w1_u2_hip",
+        "kind": "hip",
+        "candidate": [
+          "decode_l16_p1_w1_u2_hip",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p1_w1_u2/hip.co",
+          "decode_l16_p1_w1_u2",
+          "112",
+          "32"
+        ],
+        "directory": "decode_l16_p1_w1_u2",
+        "source": "hip.hip",
+        "sha256": "6dd708f3fad952000cf13494afe9043d541e527db8f2ca6ac2caca51722fcedb",
+        "co": "hip.co",
+        "co_sha256": "210b1037059c0a8a3b3138f38305ae1f08c082425afe27559d643ea8dc71340c",
+        "sched_mode": "compiler",
+        "isa": {
+          "global_load_b128": 10,
+          "v_dot2_f32_bf16": 32,
+          "global_store_b128": 1
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc"
+        ]
+      },
+      {
+        "name": "decode_l16_p1_w1_u2_staged",
+        "kind": "staged",
+        "candidate": [
+          "decode_l16_p1_w1_u2_staged",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p1_w1_u2/staged.co",
+          "decode_l16_p1_w1_u2__b128_guard_v1",
+          "112",
+          "32"
+        ],
+        "directory": "decode_l16_p1_w1_u2",
+        "source": "staged.s",
+        "sha256": "59b6797f049d5229f8fb53e7a926f24b4fe9672b457484271e3d7033c802dfa0",
+        "co": "staged.co",
+        "co_sha256": "cffd4be24e7cc8ec4f5c8932786549c582aa58c945a24634bd53f95464ba623e",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 20,
+          "v_dot2_f32_bf16": 32,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "staged.flat.s",
+          "sha256": "e2bba7ddad05b4949d720873c98ee5d072833083438c36a112dc81af3245a71d",
+          "co": "staged.flat.co",
+          "co_sha256": "cffd4be24e7cc8ec4f5c8932786549c582aa58c945a24634bd53f95464ba623e",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 20,
+            "v_dot2_f32_bf16": 32,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l16_p1_w1_u2_striped",
+        "kind": "striped",
+        "candidate": [
+          "decode_l16_p1_w1_u2_striped",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p1_w1_u2/striped.co",
+          "decode_l16_p1_w1_u2__b128_guard_v1",
+          "112",
+          "32"
+        ],
+        "directory": "decode_l16_p1_w1_u2",
+        "source": "striped.s",
+        "sha256": "00032683f732eb8223793dfb4631bd52a55c311a082a093850901c04180d5ac7",
+        "co": "striped.co",
+        "co_sha256": "62447fc429168a2b1d485c9affb28163800ef0eb3946b60d0cf4cc6e0e7989b7",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 20,
+          "v_dot2_f32_bf16": 32,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "striped.flat.s",
+          "sha256": "27bd6dacdbc41199f8e42c90645a703676aca8260fdbdd4b24cfd6223b0dac84",
+          "co": "striped.flat.co",
+          "co_sha256": "62447fc429168a2b1d485c9affb28163800ef0eb3946b60d0cf4cc6e0e7989b7",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 20,
+            "v_dot2_f32_bf16": 32,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l16_p1_w1_u2_split",
+        "kind": "split",
+        "candidate": [
+          "decode_l16_p1_w1_u2_split",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p1_w1_u2/split.co",
+          "decode_l16_p1_w1_u2__b128_guard_v1",
+          "112",
+          "32"
+        ],
+        "directory": "decode_l16_p1_w1_u2",
+        "source": "split.s",
+        "sha256": "b923be47d800be20dae71b8d74dc1748bb1d940835da15280e26668d82fdd0bc",
+        "co": "split.co",
+        "co_sha256": "559ada8d07bda9d48b9d4981b8e7e77826c19f92bd957a383b76faec3c9783d5",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 20,
+          "v_dot2_f32_bf16": 32,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "split.flat.s",
+          "sha256": "42c2041cef17165537be1ca71f1f512fffb5c652d57e27d9f0015635b6ee78c0",
+          "co": "split.flat.co",
+          "co_sha256": "559ada8d07bda9d48b9d4981b8e7e77826c19f92bd957a383b76faec3c9783d5",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 20,
+            "v_dot2_f32_bf16": 32,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l16_p1_w1_u2_rotate",
+        "kind": "rotate",
+        "candidate": [
+          "decode_l16_p1_w1_u2_rotate",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p1_w1_u2/rotate.co",
+          "decode_l16_p1_w1_u2__b128_guard_v1",
+          "112",
+          "32"
+        ],
+        "directory": "decode_l16_p1_w1_u2",
+        "source": "rotate.s",
+        "sha256": "2bbf69b60ebdc153e6810866b5cf233b147bef67927272c8a6021cabb62e432d",
+        "co": "rotate.co",
+        "co_sha256": "2a7b536c7f122dacad76d1874f550b08ea98d3a134bced870d5d98b04c66b153",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 20,
+          "v_dot2_f32_bf16": 32,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "rotate.flat.s",
+          "sha256": "e46f1886a7361c1cb3c8735733f72dcae262f355897183f920651a43dfaf22ce",
+          "co": "rotate.flat.co",
+          "co_sha256": "2a7b536c7f122dacad76d1874f550b08ea98d3a134bced870d5d98b04c66b153",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 20,
+            "v_dot2_f32_bf16": 32,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l8_p1_w1_u4_hip",
+        "kind": "hip",
+        "candidate": [
+          "decode_l8_p1_w1_u4_hip",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p1_w1_u4/hip.co",
+          "decode_l8_p1_w1_u4",
+          "56",
+          "32"
+        ],
+        "directory": "decode_l8_p1_w1_u4",
+        "source": "hip.hip",
+        "sha256": "16120fba3811b68de90001ec2e4616bb49c75af5cc0d0c6fea7c3e6a78119b6d",
+        "co": "hip.co",
+        "co_sha256": "301f3320487082254a76c019238564964a28c9038e2e64c3f4fc46c9f6e7d111",
+        "sched_mode": "compiler",
+        "isa": {
+          "global_load_b128": 20,
+          "v_dot2_f32_bf16": 64,
+          "global_store_b128": 1
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc"
+        ]
+      },
+      {
+        "name": "decode_l8_p1_w1_u4_staged",
+        "kind": "staged",
+        "candidate": [
+          "decode_l8_p1_w1_u4_staged",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p1_w1_u4/staged.co",
+          "decode_l8_p1_w1_u4__b128_guard_v1",
+          "56",
+          "32"
+        ],
+        "directory": "decode_l8_p1_w1_u4",
+        "source": "staged.s",
+        "sha256": "dfdc402c69c76d019d2af92810eef2c4685f38da9e7306f9cf31c971e50a06ce",
+        "co": "staged.co",
+        "co_sha256": "f36e81cd691e37aa44d48c1e1a7b7013dfd3dafb2f952ef3e0626e2b72e920f4",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 40,
+          "v_dot2_f32_bf16": 64,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "staged.flat.s",
+          "sha256": "15ac7b33708f1010b18b092adc0eb6b452f065c45ed8e6bafacf0ee07e49bd49",
+          "co": "staged.flat.co",
+          "co_sha256": "f36e81cd691e37aa44d48c1e1a7b7013dfd3dafb2f952ef3e0626e2b72e920f4",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 40,
+            "v_dot2_f32_bf16": 64,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l8_p1_w1_u4_striped",
+        "kind": "striped",
+        "candidate": [
+          "decode_l8_p1_w1_u4_striped",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p1_w1_u4/striped.co",
+          "decode_l8_p1_w1_u4__b128_guard_v1",
+          "56",
+          "32"
+        ],
+        "directory": "decode_l8_p1_w1_u4",
+        "source": "striped.s",
+        "sha256": "564f342e94c8d6f29911555f8ab318eabb4d3d65094efc6529051c0f969a1c0d",
+        "co": "striped.co",
+        "co_sha256": "ea3f7c94072a725125c16e0eed9bd01b0b0614c365376a1722102e25d191d924",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 40,
+          "v_dot2_f32_bf16": 64,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "striped.flat.s",
+          "sha256": "b7835f50117a6cd9008a23fce2168a315678c00b543987273a8840882163c7b1",
+          "co": "striped.flat.co",
+          "co_sha256": "ea3f7c94072a725125c16e0eed9bd01b0b0614c365376a1722102e25d191d924",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 40,
+            "v_dot2_f32_bf16": 64,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l8_p1_w1_u4_split",
+        "kind": "split",
+        "candidate": [
+          "decode_l8_p1_w1_u4_split",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p1_w1_u4/split.co",
+          "decode_l8_p1_w1_u4__b128_guard_v1",
+          "56",
+          "32"
+        ],
+        "directory": "decode_l8_p1_w1_u4",
+        "source": "split.s",
+        "sha256": "4153103dae0e532b3d7ebe10880bc061f86a402b165929f943f8cc1463ddd9fc",
+        "co": "split.co",
+        "co_sha256": "0e30954fa3a0794e6fefb68981474a572524f741d68a4f85d1ab97c890208ca4",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 40,
+          "v_dot2_f32_bf16": 64,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "split.flat.s",
+          "sha256": "05cfb0d20cf2b876a8a769750f0303e5860759d5d015503bfac7b0dcbdd4837b",
+          "co": "split.flat.co",
+          "co_sha256": "0e30954fa3a0794e6fefb68981474a572524f741d68a4f85d1ab97c890208ca4",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 40,
+            "v_dot2_f32_bf16": 64,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l8_p1_w1_u4_rotate",
+        "kind": "rotate",
+        "candidate": [
+          "decode_l8_p1_w1_u4_rotate",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p1_w1_u4/rotate.co",
+          "decode_l8_p1_w1_u4__b128_guard_v1",
+          "56",
+          "32"
+        ],
+        "directory": "decode_l8_p1_w1_u4",
+        "source": "rotate.s",
+        "sha256": "151a8c07fa4a2b0ec67cb8b5690b1d63faccfca918786536c7c9390f8df9fe44",
+        "co": "rotate.co",
+        "co_sha256": "d84db3fa97ccae2ecc12d6ac8c9b7da1128f1fd20ecda0919f34034f328e5c86",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 40,
+          "v_dot2_f32_bf16": 64,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "rotate.flat.s",
+          "sha256": "72b39e8d7ce5c52a4117e2924af24257fa51bdd0fcada27ea14585748b8a6647",
+          "co": "rotate.flat.co",
+          "co_sha256": "d84db3fa97ccae2ecc12d6ac8c9b7da1128f1fd20ecda0919f34034f328e5c86",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 40,
+            "v_dot2_f32_bf16": 64,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l16_p2_w1_u2_hip",
+        "kind": "hip",
+        "candidate": [
+          "decode_l16_p2_w1_u2_hip",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p2_w1_u2/hip.co",
+          "decode_l16_p2_w1_u2",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l16_p2_w1_u2",
+        "source": "hip.hip",
+        "sha256": "6faf8e353a4b01951a693cfd143d96ad56c2d816446c018cfd1c1860dd7f97bd",
+        "co": "hip.co",
+        "co_sha256": "42fde063b8882f5f49e643444c6a2ba871328b04d6f9fbf9c2fbc3c3935411e7",
+        "sched_mode": "compiler",
+        "isa": {
+          "global_load_b128": 6,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "global_store_b128": 1
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc"
+        ]
+      },
+      {
+        "name": "decode_l16_p2_w1_u2_staged",
+        "kind": "staged",
+        "candidate": [
+          "decode_l16_p2_w1_u2_staged",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p2_w1_u2/staged.co",
+          "decode_l16_p2_w1_u2__b128_guard_v1",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l16_p2_w1_u2",
+        "source": "staged.s",
+        "sha256": "5c29aaf7b315cbddc9c49639909172d624467ff17631af99cf8c738f820db3f7",
+        "co": "staged.co",
+        "co_sha256": "f2675c6fd688912a46e998fddf0b30302564e09fa427e1263bf52b01ab9ec2cf",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 12,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "staged.flat.s",
+          "sha256": "0ed1c760cf97568ef70c4a56fce151b3e5ed90e495c6134533ca1fbf7db60590",
+          "co": "staged.flat.co",
+          "co_sha256": "f2675c6fd688912a46e998fddf0b30302564e09fa427e1263bf52b01ab9ec2cf",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 12,
+            "v_dot2_f32_bf16": 16,
+            "v_readlane_b32": 4,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l16_p2_w1_u2_striped",
+        "kind": "striped",
+        "candidate": [
+          "decode_l16_p2_w1_u2_striped",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p2_w1_u2/striped.co",
+          "decode_l16_p2_w1_u2__b128_guard_v1",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l16_p2_w1_u2",
+        "source": "striped.s",
+        "sha256": "9f97bb5272ba533315ed0df5380242ed4c3c4d0771ab615081ec6e178831286b",
+        "co": "striped.co",
+        "co_sha256": "0d1bc8e8601dc7aed078b151f21837ee75ca762b5e3ed143e9a65162005d953a",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 12,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "striped.flat.s",
+          "sha256": "10ba57fbd197b17733ccad5da88b128f77b16365e6419bcffd60507784cfcd06",
+          "co": "striped.flat.co",
+          "co_sha256": "0d1bc8e8601dc7aed078b151f21837ee75ca762b5e3ed143e9a65162005d953a",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 12,
+            "v_dot2_f32_bf16": 16,
+            "v_readlane_b32": 4,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l16_p2_w1_u2_split",
+        "kind": "split",
+        "candidate": [
+          "decode_l16_p2_w1_u2_split",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p2_w1_u2/split.co",
+          "decode_l16_p2_w1_u2__b128_guard_v1",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l16_p2_w1_u2",
+        "source": "split.s",
+        "sha256": "34818be06f3526cc314352dd2a0373d7fc618082b57e80e396833b94b1ea6f4b",
+        "co": "split.co",
+        "co_sha256": "fb5e95199ff1b084194e8fd40bd4259eadc43d80241758aeb15557ea443540bc",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 12,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "split.flat.s",
+          "sha256": "b708714aefc25da4ecde5b036509318b2a08c03e6d39952629b58718f670019e",
+          "co": "split.flat.co",
+          "co_sha256": "fb5e95199ff1b084194e8fd40bd4259eadc43d80241758aeb15557ea443540bc",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 12,
+            "v_dot2_f32_bf16": 16,
+            "v_readlane_b32": 4,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l16_p2_w1_u2_rotate",
+        "kind": "rotate",
+        "candidate": [
+          "decode_l16_p2_w1_u2_rotate",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l16_p2_w1_u2/rotate.co",
+          "decode_l16_p2_w1_u2__b128_guard_v1",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l16_p2_w1_u2",
+        "source": "rotate.s",
+        "sha256": "b1df0609512c101db6be89c640ec490af12d824495e6c44c15161c7c8f6c0fea",
+        "co": "rotate.co",
+        "co_sha256": "e1e9c106e44e3cf8b63f8405e621441fbd0dd71f5fa59ad0cda37a07b63562eb",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 12,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "rotate.flat.s",
+          "sha256": "42ba2128223e9cb0f3ca3c6a8c2ebddb4b331a662b87063459bb5521313557f6",
+          "co": "rotate.flat.co",
+          "co_sha256": "e1e9c106e44e3cf8b63f8405e621441fbd0dd71f5fa59ad0cda37a07b63562eb",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 12,
+            "v_dot2_f32_bf16": 16,
+            "v_readlane_b32": 4,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l8_p4_w1_u4_hip",
+        "kind": "hip",
+        "candidate": [
+          "decode_l8_p4_w1_u4_hip",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p4_w1_u4/hip.co",
+          "decode_l8_p4_w1_u4",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l8_p4_w1_u4",
+        "source": "hip.hip",
+        "sha256": "e2f5815f5a16af508d952a9fb3bfad118d35cc49881c2d91e76931c263e99745",
+        "co": "hip.co",
+        "co_sha256": "225fad74619961f6470f0a26e0279acf5ce505341d44ed843c87854d134f03b9",
+        "sched_mode": "compiler",
+        "isa": {
+          "global_load_b128": 8,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "global_store_b128": 1
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc"
+        ]
+      },
+      {
+        "name": "decode_l8_p4_w1_u4_staged",
+        "kind": "staged",
+        "candidate": [
+          "decode_l8_p4_w1_u4_staged",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p4_w1_u4/staged.co",
+          "decode_l8_p4_w1_u4__b128_guard_v1",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l8_p4_w1_u4",
+        "source": "staged.s",
+        "sha256": "3736c879acaaff0d3109e518a06fd23e4f9f87a2b7d5e714b9a043f6a94da652",
+        "co": "staged.co",
+        "co_sha256": "b0b3d117e3f846561a6bb15e1d789e6495cfcac24606a1f603d189929d677811",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 16,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "staged.flat.s",
+          "sha256": "d439a25b1cbf0144b5be2fa96a766b79c568802158a7990413fdd814a247e6ff",
+          "co": "staged.flat.co",
+          "co_sha256": "b0b3d117e3f846561a6bb15e1d789e6495cfcac24606a1f603d189929d677811",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 16,
+            "v_dot2_f32_bf16": 16,
+            "v_readlane_b32": 4,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l8_p4_w1_u4_split",
+        "kind": "split",
+        "candidate": [
+          "decode_l8_p4_w1_u4_split",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p4_w1_u4/split.co",
+          "decode_l8_p4_w1_u4__b128_guard_v1",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l8_p4_w1_u4",
+        "source": "split.s",
+        "sha256": "a5310a9036f7948216a9574f43a2e4d7af9ebc7e790de7eff8189d88eab1d2b9",
+        "co": "split.co",
+        "co_sha256": "0b211e03dfb93951a1c5d3eaf1d7bfd1565575359f60cb3502d8e3f1e2dfba54",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 16,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "split.flat.s",
+          "sha256": "d756d1f0db08fb2288bb43cf3a17de9c7f7461fbf0e60c3148c814708a53db58",
+          "co": "split.flat.co",
+          "co_sha256": "0b211e03dfb93951a1c5d3eaf1d7bfd1565575359f60cb3502d8e3f1e2dfba54",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 16,
+            "v_dot2_f32_bf16": 16,
+            "v_readlane_b32": 4,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      },
+      {
+        "name": "decode_l8_p4_w1_u4_rotate",
+        "kind": "rotate",
+        "candidate": [
+          "decode_l8_p4_w1_u4_rotate",
+          "/tmp/gfx1100-serial-work/bf16_rcr_1x896x4864_ld4864x4864x896_fp32-p6tco_8g/compiled/decode_l8_p4_w1_u4/rotate.co",
+          "decode_l8_p4_w1_u4__b128_guard_v1",
+          "224",
+          "32"
+        ],
+        "directory": "decode_l8_p4_w1_u4",
+        "source": "rotate.s",
+        "sha256": "2220ef92a0d6e151749ab679abe18d34aa76d55762c54c224afebf2ffada71b5",
+        "co": "rotate.co",
+        "co_sha256": "b0d1b87878e66989de9015509a3e519ad0129ba7edcfb070b27222d3d11dc615",
+        "sched_mode": 0,
+        "isa": {
+          "buffer_load_b128": 16,
+          "v_dot2_f32_bf16": 16,
+          "v_readlane_b32": 4,
+          "buffer_store_b128": 2
+        },
+        "flat": {
+          "source": "rotate.flat.s",
+          "sha256": "296d7e7c71418f16f589a4868c96525b313bbeb806ff2aa551ed298b418f6dcb",
+          "co": "rotate.flat.co",
+          "co_sha256": "b0d1b87878e66989de9015509a3e519ad0129ba7edcfb070b27222d3d11dc615",
+          "sched_mode": 0,
+          "isa": {
+            "buffer_load_b128": 16,
+            "v_dot2_f32_bf16": 16,
+            "v_readlane_b32": 4,
+            "buffer_store_b128": 2
+          }
+        },
+        "abi": [
+          "A",
+          "B",
+          "C",
+          "M",
+          "N",
+          "K",
+          "lda",
+          "ldb",
+          "ldc",
+          "b128_guard_v1"
+        ]
+      }
+    ]
+  }
+}

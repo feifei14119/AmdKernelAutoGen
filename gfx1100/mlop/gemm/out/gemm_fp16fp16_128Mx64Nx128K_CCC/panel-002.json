@@ -1,0 +1,162 @@
+{
+  "mnk": [
+    128,
+    64,
+    128
+  ],
+  "dtype": "fp16",
+  "output": "fp16",
+  "layout": "rrr",
+  "ld": [
+    128,
+    64,
+    64
+  ],
+  "accumulator": "fp32",
+  "clock": "auto",
+  "ring": 1024,
+  "warm": 1024,
+  "ring_cap": 1024,
+  "intervening_ab_bytes": 50282496,
+  "exceeds_twice_mall": false,
+  "reuse": "limited_rotation_cache_reuse_possible",
+  "rounds": 24,
+  "index": [
+    "ours",
+    "hipblas",
+    "rocwmma"
+  ],
+  "arms": {
+    "ours": {
+      "samples_us": [
+        3.171580145,
+        2.717548748,
+        2.719658194,
+        2.713642549,
+        2.715361305,
+        2.720712917,
+        2.721103607,
+        2.7130323,
+        2.718774369,
+        2.714150352,
+        2.721064491,
+        2.721220721,
+        2.720711986,
+        2.718564356,
+        2.71915039,
+        2.722470788,
+        2.718134783,
+        2.720908262,
+        2.717548748,
+        2.713251859,
+        2.767432714,
+        2.784659155,
+        2.782745054,
+        2.779894508
+      ],
+      "median_us": 2.72018509,
+      "tflops": 0.7709593026259841,
+      "checked": 16384,
+      "max_abs": 2.38419e-07,
+      "max_scaled": 2.38419e-07
+    },
+    "hipblas": {
+      "samples_us": [
+        3.251268528,
+        3.033647547,
+        3.03653907,
+        3.034858499,
+        3.03462497,
+        3.033414017,
+        3.038531169,
+        3.034312511,
+        3.040913958,
+        3.032006789,
+        3.037398448,
+        3.034273395,
+        3.033062443,
+        3.029429587,
+        3.032749984,
+        3.035640577,
+        3.036968643,
+        3.031851491,
+        3.037359333,
+        3.043178702,
+        3.107204102,
+        3.103141673,
+        3.123649396,
+        3.123571398
+      ],
+      "median_us": 3.0360898235000002,
+      "tflops": 0.6907410919688819,
+      "checked": 16384,
+      "max_abs": 2.38419e-07,
+      "max_scaled": 2.38419e-07
+    },
+    "rocwmma": {
+      "samples_us": [
+        4.211950116,
+        4.218590911,
+        4.205544014,
+        4.206911195,
+        4.225465935,
+        4.209567327,
+        4.211677704,
+        4.229590762,
+        4.209512845,
+        4.20566136,
+        4.224724602,
+        4.218630958,
+        4.219450057,
+        4.198903218,
+        4.207497928,
+        4.207536113,
+        4.209411331,
+        4.182028119,
+        4.184879828,
+        4.193630069,
+        4.202926531,
+        4.387968685,
+        4.386679735,
+        4.384726752
+      ],
+      "median_us": 4.2095400860000005,
+      "tflops": 0.4981902909001066,
+      "checked": 16384,
+      "max_abs": 2.98023e-07,
+      "max_scaled": 2.98023e-07
+    }
+  },
+  "device": "Radeon RX 7900 XTX HIP 7.2 0000:03:00.0",
+  "verified": true,
+  "candidates": {
+    "ours": {
+      "co": "/tmp/gfx1100-serial-work/fp16_rrr_128x64x128_ld128x64x64_fp16-zoxr1kee/search/recommended.co",
+      "sha256": "bc3cb2492202580a7127c3bcc7420f7ed53d0fb2a43ad7c7ea4cc70e9cfc21b8",
+      "symbol": "dense_1x1_w1x1_p8_direct__b128_guard_v1",
+      "grid": 32,
+      "threads": 32,
+      "abi": "b128_guard_v1"
+    }
+  },
+  "graph_execution": "one in flight, synchronize reset and each warm graph before timed events",
+  "reference": "independent scalar GPU, first/last, 2e-5*max(1,abs(ref))",
+  "rounding": "cast interval endpoints",
+  "llama": "not measured",
+  "benchmark": {
+    "command": [
+      "/opt/rocm/bin/hipcc",
+      "-O3",
+      "-std=c++17",
+      "--offload-arch=gfx1100",
+      "-I/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/rocWMMA/library/include",
+      "/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/external/fixed.cpp",
+      "-lhipblas"
+    ],
+    "source": "6b281593327bc237cea739e4f04bd01162db50b974c6d7c72911d5f5c32d1f2a",
+    "rocWMMA": "97562d33167f5dda32fa319cc5b4f62815bdd9e3",
+    "hipcc": 1768005062000000000
+  },
+  "executable": "77b3c4447c9d7a0b39f9610292d4de58e39e8ebd4b91fcbd9689997d7a6ba308",
+  "hipblas": "GemmEx library baseline, independent of llama.cpp"
+}

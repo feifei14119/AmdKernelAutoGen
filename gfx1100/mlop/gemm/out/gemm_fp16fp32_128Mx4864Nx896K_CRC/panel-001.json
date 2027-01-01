@@ -1,0 +1,124 @@
+{
+  "mnk": [
+    128,
+    4864,
+    896
+  ],
+  "dtype": "fp16",
+  "output": "fp32",
+  "layout": "rcr",
+  "ld": [
+    896,
+    896,
+    4864
+  ],
+  "accumulator": "fp32",
+  "clock": "auto",
+  "ring": 24,
+  "warm": 144,
+  "ring_cap": 1024,
+  "intervening_ab_bytes": 205750272,
+  "exceeds_twice_mall": true,
+  "reuse": "rotating",
+  "rounds": 12,
+  "index": [
+    "ours",
+    "hipblas",
+    "rocwmma"
+  ],
+  "arms": {
+    "ours": {
+      "samples_us": [
+        37.555582821,
+        24.660415947,
+        25.105416775,
+        23.978707691,
+        24.1753757,
+        24.653707941,
+        23.785417279,
+        24.248749018,
+        24.753749371,
+        24.068750441,
+        24.252290527,
+        24.473915497
+      ],
+      "median_us": 24.363103012,
+      "tflops": 45.79403795364127,
+      "checked": 1245184,
+      "max_abs": 3.8147e-06,
+      "max_scaled": 2.80142e-06
+    },
+    "hipblas": {
+      "samples_us": [
+        105.305125316,
+        92.096745968,
+        94.379872084,
+        102.053334316,
+        102.590044339,
+        99.32500124,
+        101.653377215,
+        100.856661797,
+        100.256671508,
+        101.71837608,
+        101.982454459,
+        100.623379151
+      ],
+      "median_us": 101.255019506,
+      "tflops": 11.01856351856106,
+      "checked": 1245184,
+      "max_abs": 0.0,
+      "max_scaled": 0.0
+    },
+    "rocwmma": {
+      "samples_us": [
+        39.367166658,
+        37.273916105,
+        38.430626194,
+        36.470624308,
+        36.707292,
+        38.38395824,
+        36.798916757,
+        35.857250293,
+        38.002334535,
+        36.923957368,
+        36.720916629,
+        37.595917781
+      ],
+      "median_us": 37.0989367365,
+      "tflops": 30.073230182425338,
+      "checked": 1245184,
+      "max_abs": 3.8147e-06,
+      "max_scaled": 2.5034e-06
+    }
+  },
+  "device": "Radeon RX 7900 XTX HIP 7.2 0000:03:00.0",
+  "verified": true,
+  "candidates": {
+    "ours": {
+      "co": "/tmp/firstqwen/fixed-4864-896/run/recommended.co",
+      "sha256": "17e822b9dfbfe02aa73232163d4fdf1a3bd9e5dd1307fc6d419ba0a24c88d13b",
+      "symbol": "gemm_fp16_2tg_4wv_64Mx2_32Nx2_64K_3buff_auto_8f01baf3a6520915",
+      "grid": 76,
+      "threads": 128
+    }
+  },
+  "reference": "independent scalar GPU, first/last, 2e-5*max(1,abs(ref))",
+  "rounding": "nearest 1/64 also required",
+  "llama": "not measured",
+  "benchmark": {
+    "command": [
+      "/opt/rocm/bin/hipcc",
+      "-O3",
+      "-std=c++17",
+      "--offload-arch=gfx1100",
+      "-I/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/rocWMMA/library/include",
+      "/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/external/fixed.cpp",
+      "-lhipblas"
+    ],
+    "source": "7759f50c75d13631cf642dc814dbead7ad027dfa5892bf4a8e5c924c073a0d84",
+    "rocWMMA": "97562d33167f5dda32fa319cc5b4f62815bdd9e3",
+    "hipcc": 1768005062000000000
+  },
+  "executable": "10cf56d317f3544dce77a313efe557b67b9b96582f4d863a6fea70a146f8c418",
+  "hipblas": "GemmEx library baseline, independent of llama.cpp"
+}

@@ -1,0 +1,860 @@
+{
+ "schema": "wmma-run/2",
+ "run_id": "20261012T140034-8072eaf7eb34",
+ "target": "gfx1100",
+ "environment": {
+  "target": "gfx1100",
+  "versions": {
+   "llvm": {
+    "path": "/opt/rocm-7.2.0/lib/llvm/bin/llvm-mc",
+    "output": "AMD LLVM version 22.0.0git\n  Optimized build.\n\n  Registered Targets:\n    amdgcn - AMD GCN GPUs\n    r600   - AMD GPUs HD2XXX-HD6XXX\n    x86    - 32-bit X86: Pentium-Pro and above\n    x86-64 - 64-bit X86: EM64T and AMD64",
+    "returncode": 0
+   },
+   "hipcc": {
+    "path": "/opt/rocm-7.2.0/bin/hipcc",
+    "output": "HIP version: 7.2.26015-fc0010cf6a\nAMD clang version 22.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-7.2.0 26014 7b800a19466229b8479a78de19143dc33c3ab9b5)\nTarget: x86_64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /opt/rocm-7.2.0/lib/llvm/bin\nConfiguration file: /opt/rocm-7.2.0/lib/llvm/bin/clang++.cfg",
+    "returncode": 0
+   },
+   "rocprof": {
+    "path": "/opt/rocm-7.2.0/bin/rocprofv3",
+    "output": "version: 1.1.0\n        git_revision: fc0010cf6a5a972d42b276df946510f30343d493\n        library_arch: x86_64-linux-gnu\n         system_name: Linux\n    system_processor: x86_64\n      system_version: 6.8.0-71-generic\n         compiler_id: GNU\n    compiler_version: 13.3.0\n        rocm_version: 7.2.0",
+    "returncode": 0
+   }
+  },
+  "devices": {
+   "/sys/devices/pci0000:00/0000:00:01.1/0000:01:00.0/0000:02:00.0/0000:03:00.0": {
+    "vendor": "0x1002",
+    "device": "0x744c",
+    "revision": "0xc8"
+   },
+   "/sys/devices/pci0000:00/0000:00:08.1/0000:0d:00.0": {
+    "vendor": "0x1002",
+    "device": "0x13c0",
+    "revision": "0xcb"
+   }
+  },
+  "decoder": {
+   "/opt/rocm-7.2.0/lib/librocprofiler-sdk-attach.so.1.1.0": [
+    472584,
+    1768012248000000000
+   ]
+  },
+  "kernel": "7.0.0-38-generic",
+  "visibility": {
+   "HIP_VISIBLE_DEVICES": null,
+   "ROCR_VISIBLE_DEVICES": null
+  }
+ },
+ "environment_hash": "21daf4c0c4e907debf9a30cbf8bdacef8fe5d3a84132a8f5ae7077b2aa4ecf6a",
+ "source_hash": "62256940f7bbbc53b37ef1801e2851d78fe7d1679a682bf96ce7d301b96f8782",
+ "assembly_hash": "a05a9e3167e2f64da602712f48244a8557b30c413cfb87956c1960fa63dc7ca1",
+ "code_object_hash": "3c9975d2834ab808160ecf8a39da6a02fd3ff4209cd2d6983cd8430348c4d4a7",
+ "cases": {
+  "cv2_latency_wmma_bf16_16x16x16_bf16_n1_r1": {
+   "signature": "2a626bcf79dbe40c3a5f1cdd1055e7b16bed3d4ca5a4a2f6d57532bc73b1103d",
+   "definition": {
+    "name": "cv2_latency_wmma_bf16_16x16x16_bf16_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_bf16_16x16x16_bf16",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_bf16_16x16x16_bf16",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_bf16_16x16x16_bf16_n4_r1": {
+   "signature": "ee1dd7fc9ae681539b2a57fc8624e6987b576a63b8433f073f4a910b6d11b180",
+   "definition": {
+    "name": "cv2_latency_wmma_bf16_16x16x16_bf16_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_bf16_16x16x16_bf16",
+     "wmma_bf16_16x16x16_bf16",
+     "wmma_bf16_16x16x16_bf16",
+     "wmma_bf16_16x16x16_bf16",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_bf16_16x16x16_bf16",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_bf16_16x16x16_bf16__c0_n1_r1": {
+   "signature": "2d34228ed7ab479acad2bf25e6ec44b82de1c9f284abff074dd0f57e426e2e95",
+   "definition": {
+    "name": "cv2_latency_wmma_bf16_16x16x16_bf16__c0_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_bf16_16x16x16_bf16__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_bf16_16x16x16_bf16__c0",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_bf16_16x16x16_bf16__c0_n4_r1": {
+   "signature": "df99817a1cfd8b32b703fbf34260d533c61b4d970f8913565c3b57e53b73c84f",
+   "definition": {
+    "name": "cv2_latency_wmma_bf16_16x16x16_bf16__c0_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_bf16_16x16x16_bf16__c0",
+     "wmma_bf16_16x16x16_bf16__c0",
+     "wmma_bf16_16x16x16_bf16__c0",
+     "wmma_bf16_16x16x16_bf16__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_bf16_16x16x16_bf16__c0",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f16_16x16x16_f16_n1_r1": {
+   "signature": "d3e67b23a44936e388774daf5961515ebee6e059551fb9e0c80702b6ccbb43ab",
+   "definition": {
+    "name": "cv2_latency_wmma_f16_16x16x16_f16_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f16_16x16x16_f16",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f16_16x16x16_f16",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f16_16x16x16_f16_n4_r1": {
+   "signature": "84335b9423205ad434ac25688055bbe50c00be4ae00c5e37e361dcbdd84d190c",
+   "definition": {
+    "name": "cv2_latency_wmma_f16_16x16x16_f16_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f16_16x16x16_f16",
+     "wmma_f16_16x16x16_f16",
+     "wmma_f16_16x16x16_f16",
+     "wmma_f16_16x16x16_f16",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f16_16x16x16_f16",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f16_16x16x16_f16__c0_n1_r1": {
+   "signature": "69456ecc9942795b94ec2884d72469a5e0f90f4624574dc2d33fe7ab77dfc231",
+   "definition": {
+    "name": "cv2_latency_wmma_f16_16x16x16_f16__c0_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f16_16x16x16_f16__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f16_16x16x16_f16__c0",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f16_16x16x16_f16__c0_n4_r1": {
+   "signature": "889c98439f40b13b4a20b053fd073789dc4ea6ddd4dd537d5a87a9aae3424cbb",
+   "definition": {
+    "name": "cv2_latency_wmma_f16_16x16x16_f16__c0_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f16_16x16x16_f16__c0",
+     "wmma_f16_16x16x16_f16__c0",
+     "wmma_f16_16x16x16_f16__c0",
+     "wmma_f16_16x16x16_f16__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f16_16x16x16_f16__c0",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f32_16x16x16_bf16_n1_r1": {
+   "signature": "2c55393aaf9ae421ed2d7c58fd0ae040b5b81a7b0e81842d8ddbf2e64b1b9933",
+   "definition": {
+    "name": "cv2_latency_wmma_f32_16x16x16_bf16_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f32_16x16x16_bf16",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f32_16x16x16_bf16",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f32_16x16x16_bf16_n4_r1": {
+   "signature": "b2fddb3cc43934c8798fe89316f69c96201281887b4dab3eddb0c88d079ac99a",
+   "definition": {
+    "name": "cv2_latency_wmma_f32_16x16x16_bf16_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f32_16x16x16_bf16",
+     "wmma_f32_16x16x16_bf16",
+     "wmma_f32_16x16x16_bf16",
+     "wmma_f32_16x16x16_bf16",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f32_16x16x16_bf16",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f32_16x16x16_bf16__c0_n1_r1": {
+   "signature": "a0e018bcedacb17eeec856bc920e23bfb308c77598830ccfc22fbbe0949c5d9b",
+   "definition": {
+    "name": "cv2_latency_wmma_f32_16x16x16_bf16__c0_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f32_16x16x16_bf16__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f32_16x16x16_bf16__c0",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f32_16x16x16_bf16__c0_n4_r1": {
+   "signature": "f9ee1ebf9bcd4b3064027bc9c5eb120f96bfbee22aa535b3dbe84e02ddd2c623",
+   "definition": {
+    "name": "cv2_latency_wmma_f32_16x16x16_bf16__c0_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f32_16x16x16_bf16__c0",
+     "wmma_f32_16x16x16_bf16__c0",
+     "wmma_f32_16x16x16_bf16__c0",
+     "wmma_f32_16x16x16_bf16__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f32_16x16x16_bf16__c0",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f32_16x16x16_f16_n1_r1": {
+   "signature": "8692bf4fe39cf196575229b7df00bb4c58bdb0fd36dc6c3951c03efdfabac166",
+   "definition": {
+    "name": "cv2_latency_wmma_f32_16x16x16_f16_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f32_16x16x16_f16",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f32_16x16x16_f16",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f32_16x16x16_f16_n4_r1": {
+   "signature": "bffc14ed9b650dea7bab52d27999d82d31b3e625b27af1e06f36b76bfd2330b3",
+   "definition": {
+    "name": "cv2_latency_wmma_f32_16x16x16_f16_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f32_16x16x16_f16",
+     "wmma_f32_16x16x16_f16",
+     "wmma_f32_16x16x16_f16",
+     "wmma_f32_16x16x16_f16",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f32_16x16x16_f16",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f32_16x16x16_f16__c0_n1_r1": {
+   "signature": "4725420e21fd50295b0501190c1ca70c9a605cd1042e051bcc25f6d3c6844fcf",
+   "definition": {
+    "name": "cv2_latency_wmma_f32_16x16x16_f16__c0_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f32_16x16x16_f16__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f32_16x16x16_f16__c0",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_f32_16x16x16_f16__c0_n4_r1": {
+   "signature": "b27819e7cde3288074a8bc0e35802d3221000faccaf73532e071389556d050a6",
+   "definition": {
+    "name": "cv2_latency_wmma_f32_16x16x16_f16__c0_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_f32_16x16x16_f16__c0",
+     "wmma_f32_16x16x16_f16__c0",
+     "wmma_f32_16x16x16_f16__c0",
+     "wmma_f32_16x16x16_f16__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_f32_16x16x16_f16__c0",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_i32_16x16x16_iu4_n1_r1": {
+   "signature": "caf87ab07bf34aa0f7a1d8563eba4df31dea4d204b25a15c4fd0aa8c1ecc220d",
+   "definition": {
+    "name": "cv2_latency_wmma_i32_16x16x16_iu4_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_i32_16x16x16_iu4",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_i32_16x16x16_iu4",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_i32_16x16x16_iu4_n4_r1": {
+   "signature": "131ad587da36f52cf4f6a4a174785157c241cec2a305007403e00c159b34aa9d",
+   "definition": {
+    "name": "cv2_latency_wmma_i32_16x16x16_iu4_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_i32_16x16x16_iu4",
+     "wmma_i32_16x16x16_iu4",
+     "wmma_i32_16x16x16_iu4",
+     "wmma_i32_16x16x16_iu4",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_i32_16x16x16_iu4",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_i32_16x16x16_iu4__c0_n1_r1": {
+   "signature": "63204d6612009150fe33a2ec4c73bcff39277f10c2fae16efc70c7712fa3538f",
+   "definition": {
+    "name": "cv2_latency_wmma_i32_16x16x16_iu4__c0_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_i32_16x16x16_iu4__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_i32_16x16x16_iu4__c0",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_i32_16x16x16_iu4__c0_n4_r1": {
+   "signature": "d4bdcd76981c16a4bc7f4abb9057c2030f6fd7c7a0cd4712482c567492537f8b",
+   "definition": {
+    "name": "cv2_latency_wmma_i32_16x16x16_iu4__c0_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_i32_16x16x16_iu4__c0",
+     "wmma_i32_16x16x16_iu4__c0",
+     "wmma_i32_16x16x16_iu4__c0",
+     "wmma_i32_16x16x16_iu4__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_i32_16x16x16_iu4__c0",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_i32_16x16x16_iu8_n1_r1": {
+   "signature": "3b1b8c6830fb1c245711ad0dc3636371e3d916d1eb8c137a3ecd2da874ae0d67",
+   "definition": {
+    "name": "cv2_latency_wmma_i32_16x16x16_iu8_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_i32_16x16x16_iu8",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_i32_16x16x16_iu8",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_i32_16x16x16_iu8_n4_r1": {
+   "signature": "b1b465ebec6f9734d5f41abd9598e9fd93f7d3a494bc983370014b317ccbc07b",
+   "definition": {
+    "name": "cv2_latency_wmma_i32_16x16x16_iu8_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_i32_16x16x16_iu8",
+     "wmma_i32_16x16x16_iu8",
+     "wmma_i32_16x16x16_iu8",
+     "wmma_i32_16x16x16_iu8",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_i32_16x16x16_iu8",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_i32_16x16x16_iu8__c0_n1_r1": {
+   "signature": "ae7d3dfc75b61b3d3604a4eb3ede4e9ba71717541282adb383e22f8b5f369893",
+   "definition": {
+    "name": "cv2_latency_wmma_i32_16x16x16_iu8__c0_n1_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_i32_16x16x16_iu8__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_i32_16x16x16_iu8__c0",
+     "n": 1,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  },
+  "cv2_latency_wmma_i32_16x16x16_iu8__c0_n4_r1": {
+   "signature": "931a855eff030bf574b1cd45e07530fc135d1f54883fc367a99238555ab2de08",
+   "definition": {
+    "name": "cv2_latency_wmma_i32_16x16x16_iu8__c0_n4_r1",
+    "groups": [],
+    "wmma": "wmma_f32_16x16x16_f16",
+    "warmup": 2,
+    "sentinel": true,
+    "stream": [
+     "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "wmma_i32_16x16x16_iu8__c0",
+     "wmma_i32_16x16x16_iu8__c0",
+     "wmma_i32_16x16x16_iu8__c0",
+     "wmma_i32_16x16x16_iu8__c0",
+     "!s_waitcnt_depctr depctr_va_vdst(0)"
+    ],
+    "pre": [],
+    "iters": 12,
+    "acc_period": 8,
+    "meta": {
+     "kind": "latency",
+     "x": "wmma_i32_16x16x16_iu8__c0",
+     "n": 4,
+     "wait": "!s_waitcnt_depctr depctr_va_vdst(0)",
+     "repeat": 1
+    },
+    "align": null,
+    "pad": 0,
+    "setup": [],
+    "fence": true,
+    "vgprs": 256,
+    "wmmas": null,
+    "threads": 32
+   }
+  }
+ },
+ "capture_options": {},
+ "trace_directory": "/tmp/selfstudy_gfx1100/calibration_v2_018-6702f6dd0e36/att/ui_output_agent_12235_dispatch_5"
+}

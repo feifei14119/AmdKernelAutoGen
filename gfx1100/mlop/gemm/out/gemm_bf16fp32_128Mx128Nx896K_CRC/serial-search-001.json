@@ -1,0 +1,636 @@
+{
+  "commands": [
+    [
+      "/usr/bin/python3",
+      "-B",
+      "llm_study/search.py",
+      "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled",
+      "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/search"
+    ]
+  ],
+  "winner": {
+    "problem": {
+      "m": 128,
+      "n": 128,
+      "k": 896,
+      "dtype": "bf16",
+      "output": "fp32",
+      "lda": 896,
+      "ldb": 896,
+      "ldc": 128,
+      "layout": "rcr",
+      "ld": [
+        896,
+        896,
+        128
+      ]
+    },
+    "output": "fp32",
+    "kernel": "dense_1x1_w1x2_p2_relay",
+    "grid": 32,
+    "threads": 64,
+    "co_sha256": "f346999cda581452f48b4104fcd221b4c4d4b9b74d11785bca1af7cf815792ef",
+    "winner": "dense_1x1_w1x2_p2_relay_row",
+    "isa": {
+      "global_load_b128": 12,
+      "v_wmma_f32_16x16x16_bf16": 3,
+      "ds_store_b128": 2,
+      "ds_load_b128": 2,
+      "global_store_b128": 2
+    },
+    "trials": 9
+  },
+  "screen": {
+    "mnk": [
+      128,
+      128,
+      896
+    ],
+    "dtype": "bf16",
+    "output": "fp32",
+    "layout": "rcr",
+    "ld": [
+      896,
+      896,
+      128
+    ],
+    "accumulator": "fp32",
+    "clock": "auto",
+    "ring": 440,
+    "warm": 440,
+    "ring_cap": 1024,
+    "intervening_ab_bytes": 201392128,
+    "exceeds_twice_mall": true,
+    "reuse": "rotating",
+    "rounds": 8,
+    "index": [
+      "dense_1x1_w1x2_p2_direct_hip",
+      "dense_1x1_w1x2_p2_direct_column",
+      "dense_1x1_w1x2_p2_direct_row",
+      "dense_1x1_w1x2_p1_direct_hip",
+      "dense_1x1_w1x2_p1_direct_column",
+      "dense_1x1_w1x2_p1_direct_row",
+      "dense_1x2_w1x1_p2_direct_hip",
+      "dense_1x2_w1x1_p2_direct_column",
+      "dense_1x2_w1x1_p2_direct_row",
+      "dense_1x2_w1x1_p2_direct_batch",
+      "dense_1x1_w1x2_p2_relay_hip",
+      "dense_1x1_w1x2_p2_relay_column",
+      "dense_1x1_w1x2_p2_relay_row"
+    ],
+    "arms": {
+      "dense_1x1_w1x2_p2_direct_hip": {
+        "samples_us": [
+          8.727818186,
+          8.698902347,
+          8.699359135,
+          8.715083924,
+          8.722084219,
+          8.721811121,
+          8.700813489,
+          8.708265695
+        ],
+        "median_us": 8.7116748095,
+        "tflops": 3.370204770267946,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p2_direct_column": {
+        "samples_us": [
+          8.078713851,
+          8.058070595,
+          8.064618436,
+          8.077709241,
+          8.05589069,
+          8.052345298,
+          8.047706972,
+          8.044708859
+        ],
+        "median_us": 8.056980642500001,
+        "tflops": 3.6440608836922617,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p2_direct_row": {
+        "samples_us": [
+          8.045343377,
+          8.014525067,
+          8.030616153,
+          8.046254787,
+          8.032799851,
+          8.063527129,
+          8.039888469,
+          8.038163727
+        ],
+        "median_us": 8.039026098,
+        "tflops": 3.652199612500872,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p1_direct_hip": {
+        "samples_us": [
+          9.745467793,
+          9.748677774,
+          9.73155932,
+          9.751195257,
+          9.740651738,
+          9.744924849,
+          9.74328843,
+          9.744831649
+        ],
+        "median_us": 9.744878249,
+        "tflops": 3.0128778677160875,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p1_direct_column": {
+        "samples_us": [
+          9.513426911,
+          9.505217726,
+          9.489645741,
+          9.523920579,
+          9.529557011,
+          9.504556656,
+          9.514372999,
+          9.499191154
+        ],
+        "median_us": 9.5093223185,
+        "tflops": 3.087510026122583,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p1_direct_row": {
+        "samples_us": [
+          9.498336098,
+          9.521399845,
+          9.469738874,
+          9.481554682,
+          9.504193609,
+          9.502010996,
+          9.480736472,
+          9.499373219
+        ],
+        "median_us": 9.4988546585,
+        "tflops": 3.090912436872296,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x2_w1x1_p2_direct_hip": {
+        "samples_us": [
+          9.395420551,
+          9.383851832,
+          9.387552738,
+          9.385282343,
+          9.412643042,
+          9.37055241,
+          9.364554015,
+          9.387006543
+        ],
+        "median_us": 9.386144443,
+        "tflops": 3.128028572146703,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x2_w1x1_p2_direct_column": {
+        "samples_us": [
+          8.351168307,
+          8.334986188,
+          8.345440843,
+          8.3346226,
+          8.365988731,
+          8.362350139,
+          8.386807008,
+          8.343713392
+        ],
+        "median_us": 8.348304575,
+        "tflops": 3.5168970820641143,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x2_w1x1_p2_direct_row": {
+        "samples_us": [
+          8.471170339,
+          8.462261612,
+          8.469352397,
+          8.479533954,
+          8.447715911,
+          8.464534174,
+          8.47426111,
+          8.464079553
+        ],
+        "median_us": 8.466943285500001,
+        "tflops": 3.467618361195411,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x2_w1x1_p2_direct_batch": {
+        "samples_us": [
+          8.576718244,
+          8.529263735,
+          8.559627425,
+          8.554354581,
+          8.553808928,
+          8.542900194,
+          8.571357077,
+          8.556627144
+        ],
+        "median_us": 8.555490862500001,
+        "tflops": 3.431729221836919,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p2_relay_hip": {
+        "samples_us": [
+          8.722720363,
+          8.703086593,
+          8.712720329,
+          8.712632006,
+          8.696722984,
+          8.724358949,
+          8.742902496,
+          8.717811108
+        ],
+        "median_us": 8.7152657185,
+        "tflops": 3.3688161610123837,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p2_relay_column": {
+        "samples_us": [
+          8.04161592,
+          8.032070507,
+          8.038527315,
+          8.055707,
+          8.049343391,
+          8.073981784,
+          8.066888831,
+          8.046890931
+        ],
+        "median_us": 8.048117161,
+        "tflops": 3.648074128726019,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p2_relay_row": {
+        "samples_us": [
+          8.034249869,
+          8.015343276,
+          8.037618074,
+          8.050888777,
+          7.993797822,
+          8.035888455,
+          8.029252291,
+          8.036436276
+        ],
+        "median_us": 8.035069162,
+        "tflops": 3.6539981682860843,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      }
+    },
+    "device": "Radeon RX 7900 XTX HIP 7.2 0000:03:00.0",
+    "verified": true,
+    "candidates": {
+      "dense_1x1_w1x2_p2_direct_hip": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_direct/hip.co",
+        "sha256": "546b3dfc79fbe80755ad00b6377ae1c229355feda275918d7ba9cb070a44e86f",
+        "symbol": "dense_1x1_w1x2_p2_direct",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p2_direct_column": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_direct/column.co",
+        "sha256": "8207e6c9753361531818497eb2dfa790b2e3a9c982b7b95f2437633352ba3d13",
+        "symbol": "dense_1x1_w1x2_p2_direct",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p2_direct_row": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_direct/row.co",
+        "sha256": "6e3757a12b3a2aaf8e5b236ad2e258dc260a2a3496bf3838e96a6b8182c4b40c",
+        "symbol": "dense_1x1_w1x2_p2_direct",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p1_direct_hip": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p1_direct/hip.co",
+        "sha256": "ef6c13434329f6cb16ae4b475dcef6b40fa5de40aa0cedf5985646a46eb936e6",
+        "symbol": "dense_1x1_w1x2_p1_direct",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p1_direct_column": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p1_direct/column.co",
+        "sha256": "bada1ee92924972adeb29801185a1def94d1824fe10b5facda4272fe02f8607d",
+        "symbol": "dense_1x1_w1x2_p1_direct",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p1_direct_row": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p1_direct/row.co",
+        "sha256": "73f526b15f9af9a9646c485a92b7efd013c2eecb14c4ea7dfe7a0e6c41e2b307",
+        "symbol": "dense_1x1_w1x2_p1_direct",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x2_w1x1_p2_direct_hip": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x2_w1x1_p2_direct/hip.co",
+        "sha256": "6df8c7480c0f02633c476ee4843ab2a3decbab6f9d28730548843ae2fa4d3749",
+        "symbol": "dense_1x2_w1x1_p2_direct",
+        "grid": 32,
+        "threads": 32
+      },
+      "dense_1x2_w1x1_p2_direct_column": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x2_w1x1_p2_direct/column.co",
+        "sha256": "5fe8d185f91e2c756a35b55e17aed8b8c1fe451e30fbdd66054da60c535da4d9",
+        "symbol": "dense_1x2_w1x1_p2_direct",
+        "grid": 32,
+        "threads": 32
+      },
+      "dense_1x2_w1x1_p2_direct_row": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x2_w1x1_p2_direct/row.co",
+        "sha256": "4e4c8e5680cd0f5febfb6b7ff0e6da4f3e23af40f8d190c16c03f0d8c90c3db2",
+        "symbol": "dense_1x2_w1x1_p2_direct",
+        "grid": 32,
+        "threads": 32
+      },
+      "dense_1x2_w1x1_p2_direct_batch": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x2_w1x1_p2_direct/batch.co",
+        "sha256": "5e9df815ab0c82fc6fd75066f021949b17d38c65f4d724bf147f4f046ec4ccf7",
+        "symbol": "dense_1x2_w1x1_p2_direct",
+        "grid": 32,
+        "threads": 32
+      },
+      "dense_1x1_w1x2_p2_relay_hip": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_relay/hip.co",
+        "sha256": "47466f284f900fb89b3d9deb094c5dfaacc30046d7395ceb88623e387f7a5383",
+        "symbol": "dense_1x1_w1x2_p2_relay",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p2_relay_column": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_relay/column.co",
+        "sha256": "13ae0eed05914a3a39931acc906f1ca04b311414365f7821336bfa33b7240c1a",
+        "symbol": "dense_1x1_w1x2_p2_relay",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p2_relay_row": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_relay/row.co",
+        "sha256": "f346999cda581452f48b4104fcd221b4c4d4b9b74d11785bca1af7cf815792ef",
+        "symbol": "dense_1x1_w1x2_p2_relay",
+        "grid": 32,
+        "threads": 64
+      }
+    },
+    "graph_execution": "one in flight, synchronize reset and each warm graph before timed events",
+    "reference": "independent scalar GPU, first/last, 2e-5*max(1,abs(ref))",
+    "rounding": "nearest 1/64 also required",
+    "llama": "not measured",
+    "benchmark": {
+      "command": [
+        "/opt/rocm/bin/hipcc",
+        "-O3",
+        "-std=c++17",
+        "--offload-arch=gfx1100",
+        "-I/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/rocWMMA/library/include",
+        "/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/external/fixed.cpp",
+        "-lhipblas"
+      ],
+      "source": "ec5337113004870f147b6f6f8fcf32579c01e0a98925cc0dd8262b412bda827a",
+      "rocWMMA": "97562d33167f5dda32fa319cc5b4f62815bdd9e3",
+      "hipcc": 1768005062000000000
+    },
+    "executable": "6ae29b30069b13a2b7d5885782014871a3f68ed2751fe5e0ab8692f25a17dcc3",
+    "hipblas": "GemmEx library baseline, independent of llama.cpp"
+  },
+  "confirm": {
+    "mnk": [
+      128,
+      128,
+      896
+    ],
+    "dtype": "bf16",
+    "output": "fp32",
+    "layout": "rcr",
+    "ld": [
+      896,
+      896,
+      128
+    ],
+    "accumulator": "fp32",
+    "clock": "auto",
+    "ring": 440,
+    "warm": 440,
+    "ring_cap": 1024,
+    "intervening_ab_bytes": 201392128,
+    "exceeds_twice_mall": true,
+    "reuse": "rotating",
+    "rounds": 24,
+    "index": [
+      "dense_1x1_w1x2_p2_direct_column",
+      "dense_1x1_w1x2_p2_relay_column",
+      "dense_1x1_w1x2_p2_direct_row",
+      "dense_1x1_w1x2_p2_relay_row"
+    ],
+    "arms": {
+      "dense_1x1_w1x2_p2_direct_column": {
+        "samples_us": [
+          8.078883995,
+          8.053797483,
+          8.027795228,
+          8.042797717,
+          8.041893352,
+          8.058799939,
+          8.059527115,
+          8.044020696,
+          8.059163527,
+          8.036616174,
+          8.065709201,
+          8.083345673,
+          8.054527369,
+          8.043438738,
+          8.057072488,
+          8.067072522,
+          8.050979809,
+          8.048890937,
+          8.066163822,
+          8.053524928,
+          8.049254526,
+          8.045618101,
+          8.036161553,
+          8.04516348
+        ],
+        "median_us": 8.0522523685,
+        "tflops": 3.6462006723553926,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p2_relay_column": {
+        "samples_us": [
+          8.043706959,
+          8.037252318,
+          8.031615886,
+          8.044802059,
+          8.042165908,
+          8.042890917,
+          8.040565794,
+          8.041656559,
+          8.03143653,
+          8.030161532,
+          8.052618395,
+          8.036345243,
+          8.03261616,
+          8.032797683,
+          8.042347973,
+          8.033615893,
+          8.020343022,
+          8.029709079,
+          8.030797677,
+          8.033979481,
+          8.039800145,
+          8.042527329,
+          8.033527027,
+          8.042254773
+        ],
+        "median_us": 8.0367987805,
+        "tflops": 3.6532117826861152,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p2_direct_row": {
+        "samples_us": [
+          8.028434082,
+          8.03853165,
+          8.029252291,
+          8.049713482,
+          8.032890883,
+          8.025347645,
+          8.029070226,
+          8.021709052,
+          8.044981956,
+          8.041706952,
+          8.033709093,
+          8.019436489,
+          8.042979782,
+          8.036347953,
+          8.053983883,
+          8.015343276,
+          8.055709167,
+          8.051709153,
+          8.04170912,
+          8.01734545,
+          8.033161272,
+          8.024343035,
+          8.035527034,
+          8.035618067
+        ],
+        "median_us": 8.0346180635,
+        "tflops": 3.6542033196796777,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      },
+      "dense_1x1_w1x2_p2_relay_row": {
+        "samples_us": [
+          8.020886508,
+          8.014259013,
+          8.014616099,
+          8.031252297,
+          8.014711467,
+          8.004529368,
+          8.020888675,
+          8.018020608,
+          8.03489089,
+          8.025797931,
+          8.017527515,
+          8.032343062,
+          8.044706691,
+          8.045802333,
+          8.02879767,
+          8.007524772,
+          8.01989111,
+          8.028434082,
+          8.018343015,
+          8.023979447,
+          8.037888462,
+          8.030618321,
+          8.036161553,
+          8.035615899
+        ],
+        "median_us": 8.024888689,
+        "tflops": 3.658633675535583,
+        "checked": 32768,
+        "max_abs": 2.14577e-06,
+        "max_scaled": 1.90735e-06
+      }
+    },
+    "device": "Radeon RX 7900 XTX HIP 7.2 0000:03:00.0",
+    "verified": true,
+    "candidates": {
+      "dense_1x1_w1x2_p2_direct_column": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_direct/column.co",
+        "sha256": "8207e6c9753361531818497eb2dfa790b2e3a9c982b7b95f2437633352ba3d13",
+        "symbol": "dense_1x1_w1x2_p2_direct",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p2_relay_column": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_relay/column.co",
+        "sha256": "13ae0eed05914a3a39931acc906f1ca04b311414365f7821336bfa33b7240c1a",
+        "symbol": "dense_1x1_w1x2_p2_relay",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p2_direct_row": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_direct/row.co",
+        "sha256": "6e3757a12b3a2aaf8e5b236ad2e258dc260a2a3496bf3838e96a6b8182c4b40c",
+        "symbol": "dense_1x1_w1x2_p2_direct",
+        "grid": 32,
+        "threads": 64
+      },
+      "dense_1x1_w1x2_p2_relay_row": {
+        "co": "/tmp/gfx1100-serial-work/bf16_rcr_128x128x896_ld896x896x128_fp32-fkz5yzzn/compiled/dense_1x1_w1x2_p2_relay/row.co",
+        "sha256": "f346999cda581452f48b4104fcd221b4c4d4b9b74d11785bca1af7cf815792ef",
+        "symbol": "dense_1x1_w1x2_p2_relay",
+        "grid": 32,
+        "threads": 64
+      }
+    },
+    "graph_execution": "one in flight, synchronize reset and each warm graph before timed events",
+    "reference": "independent scalar GPU, first/last, 2e-5*max(1,abs(ref))",
+    "rounding": "nearest 1/64 also required",
+    "llama": "not measured",
+    "benchmark": {
+      "command": [
+        "/opt/rocm/bin/hipcc",
+        "-O3",
+        "-std=c++17",
+        "--offload-arch=gfx1100",
+        "-I/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/rocWMMA/library/include",
+        "/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/external/fixed.cpp",
+        "-lhipblas"
+      ],
+      "source": "ec5337113004870f147b6f6f8fcf32579c01e0a98925cc0dd8262b412bda827a",
+      "rocWMMA": "97562d33167f5dda32fa319cc5b4f62815bdd9e3",
+      "hipcc": 1768005062000000000
+    },
+    "executable": "6ae29b30069b13a2b7d5885782014871a3f68ed2751fe5e0ab8692f25a17dcc3",
+    "hipblas": "GemmEx library baseline, independent of llama.cpp"
+  }
+}

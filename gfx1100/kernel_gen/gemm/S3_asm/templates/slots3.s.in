@@ -1,0 +1,334 @@
+// gfx1100 wave32. C[row,col] = sum_k A[row,k] * B[col,k] (FP16 rcr, FP32 C).
+// @symbol@: BK=16, 3 LDS TileK slots (18432 B), 3 VGPR copy slots, 2 VGPR K16 fragment sets.
+// Reference order: O0 P LA WA LB WB C0 R1. Full tiles (M%96==0, N%96==0, K%16==0, lda/ldb%8==0).
+.amdhsa_code_object_version 6
+
+.set s_karg,       0
+.set s_tg,         2
+.set s_a,          4
+.set s_b,          6
+.set s_c,          8
+.set s_n,         10
+.set s_hi_wave,   11
+.set s_k,         12
+.set s_lda,       13
+.set s_ldb,       14
+.set s_ldc,       15
+.set s_block_row, 16
+.set s_block_col, 17
+.set s_tiles,     18
+.set s_left,      19
+.set s_pos,       20
+.set s_byte_k,    21
+.set s_tile_a,    22
+.set s_tile_b,    24
+.set s_cols,      26
+.set s_divisor,   27
+.set s_bit,       28
+.set s_half,      29
+.set s_unused_q,  30
+.set s_c_step,    31
+.set SGPR_COUNT,  32
+
+.set v_tid,        0
+.set v_lane_col,   1
+.set v_half,       2
+.set v_wave,       3
+.set v_wave_row,   4
+.set v_wave_col,   5
+.set v_copy_row,   6
+.set v_pack,       7
+.set v_global_a,   8
+.set v_global_b,  10
+.set v_store_a,   12
+.set v_store_b,   13
+.set v_read_a,    14
+.set v_read_b,    16
+.set v_tmp0,      18
+.set v_tmp1,      19
+.set v_c_addr,    20
+.set v_copy_a,    24
+.set v_copy_b,    48
+.set v_frag0,     72
+.set v_frag1,    120
+.set v_acc,      168
+.set VGPR_COUNT, 240
+
+.set ARG_A,          0
+.set ARG_C,         16
+.set ARG_N,         28
+.set ARG_K,         32
+.set TILE_MN,       96
+.set WAVE_MN,       48
+.set PACK_BYTES,    16
+.set PACK_PLANE,    TILE_MN*PACK_BYTES
+.set OPERAND_BYTES, 2*PACK_PLANE
+.set SLOT_BYTES,    2*OPERAND_BYTES
+.set LDS_BYTES,     3*SLOT_BYTES
+
+@include division.s.inc@
+
+    s_lshr_b32 s[s_tiles], s[s_k], 4
+    s_lshl_b32 s[s_byte_k], s[s_tg], 2
+    divmod_u32 s_unused_q, s_pos, s_byte_k, s_tiles
+
+    v_and_b32 v[v_lane_col], 15, v[v_tid]
+    v_bfe_u32 v[v_half], v[v_tid], 4, 1
+    v_lshrrev_b32 v[v_wave], 5, v[v_tid]
+    v_readfirstlane_b32 s[s_hi_wave], v[v_wave]
+    s_lshr_b32 s[s_hi_wave], s[s_hi_wave], 1
+    v_lshrrev_b32 v[v_wave_row], 1, v[v_wave]
+    v_and_b32 v[v_wave_col], 1, v[v_wave]
+    v_mul_lo_u32 v[v_wave_row], WAVE_MN, v[v_wave_row]
+    v_mul_lo_u32 v[v_wave_col], WAVE_MN, v[v_wave_col]
+    v_lshrrev_b32 v[v_copy_row], 1, v[v_tid]
+    v_and_b32 v[v_pack], 1, v[v_tid]
+.endm
+
+// ======================================================================
+// 地址计算函数
+// ======================================================================
+
+.macro init_global_offsets out, origin, ld
+    v_add_nc_u32 v[v_tmp0], s[\origin], v[v_copy_row]
+    v_lshlrev_b32 v[v_tmp1], 4, v[v_pack]
+    .irp i,0,1
+        v_add_nc_u32 v[\out+\i], 64*\i, v[v_tmp0]
+        v_mul_lo_u32 v[\out+\i], s[\ld], v[\out+\i]
+        v_lshl_add_u32 v[\out+\i], v[\out+\i], 1, v[v_tmp1]
+    .endr
+.endm
+
+.macro addr_global_a_offsets
+    init_global_offsets v_global_a, s_block_row, s_lda
+.endm
+
+.macro addr_global_b_offsets
+    init_global_offsets v_global_b, s_block_col, s_ldb
+.endm
+
+.macro addr_global_tile_offset
+    s_lshl_b32 s[s_byte_k], s[s_pos], 5
+.endm
+
+.macro addr_global_a
+    s_add_u32 s[s_tile_a], s[s_a], s[s_byte_k]
+    s_addc_u32 s[s_tile_a+1], s[s_a+1], 0
+.endm
+
+.macro addr_global_b
+    s_add_u32 s[s_tile_b], s[s_b], s[s_byte_k]
+    s_addc_u32 s[s_tile_b+1], s[s_b+1], 0
+.endm
+
+.macro addr_lds_store_a
+    v_lshlrev_b32 v[v_tmp0], 2, v[v_pack]
+    v_xor_b32 v[v_store_a], v[v_copy_row], v[v_tmp0]
+    v_lshlrev_b32 v[v_store_a], 4, v[v_store_a]
+    v_mul_lo_u32 v[v_tmp0], PACK_PLANE, v[v_pack]
+    v_add_nc_u32 v[v_store_a], v[v_store_a], v[v_tmp0]
+.endm
+
+.macro addr_lds_store_b
+    v_add_nc_u32 v[v_store_b], OPERAND_BYTES, v[v_store_a]
+.endm
+
+.macro init_lds_read_offsets out, wave_origin, operand_offset
+    v_add_nc_u32 v[v_tmp0], v[\wave_origin], v[v_lane_col]
+    .irp q,0,1
+        v_xor_b32 v[\out+\q], 4*\q, v[v_tmp0]
+@include read.s.inc@
+
+.macro addr_lds_disp out, lds_slot, extra_rows
+    .set \out, (\lds_slot)*SLOT_BYTES + (\extra_rows)*PACK_BYTES
+.endm
+
+@include output.s.inc@
+
+.macro prefetch_a copy_slot
+    addr_global_tile_offset
+    addr_global_a
+    load_global_a v_copy_a+8*\copy_slot, v_global_a
+    s_cmp_eq_u32 s[s_hi_wave], 1
+    s_cbranch_scc1 .Lpa_done\@
+    load_global_a v_copy_a+8*\copy_slot+4, v_global_a+1
+.Lpa_done\@:
+.endm
+
+.macro prefetch_b copy_slot
+    addr_global_tile_offset
+    addr_global_b
+    load_global_b v_copy_b+8*\copy_slot, v_global_b
+    s_cmp_eq_u32 s[s_hi_wave], 1
+    s_cbranch_scc1 .Lpb_done\@
+    load_global_b v_copy_b+8*\copy_slot+4, v_global_b+1
+.Lpb_done\@:
+.endm
+
+.macro publish_a copy_slot, lds_slot
+    addr_lds_disp .Lwa0\@, \lds_slot, 0
+    store_lds_a v_copy_a+8*\copy_slot, .Lwa0\@
+    s_cmp_eq_u32 s[s_hi_wave], 1
+    s_cbranch_scc1 .Lsa_done\@
+    addr_lds_disp .Lwa1\@, \lds_slot, 64
+    store_lds_a v_copy_a+8*\copy_slot+4, .Lwa1\@
+.Lsa_done\@:
+.endm
+
+.macro publish_b copy_slot, lds_slot
+    addr_lds_disp .Lwb0\@, \lds_slot, 0
+    store_lds_b v_copy_b+8*\copy_slot, .Lwb0\@
+    s_cmp_eq_u32 s[s_hi_wave], 1
+    s_cbranch_scc1 .Lsb_done\@
+    addr_lds_disp .Lwb1\@, \lds_slot, 64
+    store_lds_b v_copy_b+8*\copy_slot+4, .Lwb1\@
+.Lsb_done\@:
+.endm
+
+.macro wait_vmem_wave rem_low, rem_hi
+    s_cmp_eq_u32 s[s_hi_wave], 1
+    s_cbranch_scc1 .Lwv_hi\@
+    s_waitcnt vmcnt(\rem_low)
+    s_branch .Lwv_done\@
+.Lwv_hi\@:
+    s_waitcnt vmcnt(\rem_hi)
+.Lwv_done\@:
+.endm
+
+.macro read_k16 frag, lds_slot
+    .irp i,0,1,2
+        addr_lds_disp .Lra\@, \lds_slot, 16*\i
+        .irp h,0,1
+            load_lds_a \frag+8*\i+4*\h, \h, .Lra\@
+        .endr
+    .endr
+    .irp i,0,1,2
+        addr_lds_disp .Lrb\@, \lds_slot, 16*\i
+        .irp h,0,1
+            load_lds_b \frag+24+8*\i+4*\h, \h, .Lrb\@
+@include matrix.s.inc@
+// 循环控制函数 (O0 P LA WA LB WB C0 R1)
+@include setup.s.inc@
+    // Fill every lookahead, repeating the logical last tile for short K.
+    prefetch_a 0
+    prefetch_b 0
+    advance_pos 1
+    prefetch_a 1
+    prefetch_b 1
+    advance_pos 2
+    prefetch_a 2
+    wait_vmem_wave 8, 4
+    publish_a 0, 0
+    prefetch_b 2
+    wait_vmem_wave 8, 4
+    publish_b 0, 0
+    s_waitcnt lgkmcnt(0)
+    s_barrier
+    advance_pos 3
+    prefetch_a 0
+    wait_vmem_wave 8, 4
+    publish_a 1, 1
+    prefetch_b 0
+    wait_vmem_wave 8, 4
+    publish_b 1, 1
+    read_k16 v_frag0, 0
+.endm
+
+.macro step cur_frag, next_frag, next_lds, w_slot, l_copy
+    // Finish q reads and publish q+1 across waves before recycling q-1.
+    s_waitcnt lgkmcnt(0)
+    s_barrier
+    // Each wave leaves two younger tiles pending while publishing q+2.
+    advance_pos 4
+    prefetch_a \l_copy
+    wait_vmem_wave 8, 4
+    publish_a \w_slot, \w_slot
+    prefetch_b \l_copy
+    wait_vmem_wave 8, 4
+    publish_b \w_slot, \w_slot
+    compute_k16 \cur_frag
+    read_k16 \next_frag, \next_lds
+    s_sub_u32 s[s_left], s[s_left], 1
+.endm
+
+// Each step leaves the next tile ready for its matching tail entry.
+.macro coreloop
+    s_cmp_eq_u32 s[s_left], 1
+    s_cbranch_scc1 .Ltail0
+.Lperiod:
+    step v_frag0, v_frag1, 1, 2, 1
+    s_cmp_eq_u32 s[s_left], 1
+    s_cbranch_scc1 .Ltail1
+    step v_frag1, v_frag0, 2, 0, 2
+    s_cmp_eq_u32 s[s_left], 1
+    s_cbranch_scc1 .Ltail0
+    step v_frag0, v_frag1, 0, 1, 0
+    s_cmp_eq_u32 s[s_left], 1
+    s_cbranch_scc1 .Ltail1
+    step v_frag1, v_frag0, 1, 2, 1
+    s_cmp_eq_u32 s[s_left], 1
+    s_cbranch_scc1 .Ltail0
+    step v_frag0, v_frag1, 2, 0, 2
+    s_cmp_eq_u32 s[s_left], 1
+    s_cbranch_scc1 .Ltail1
+    step v_frag1, v_frag0, 0, 1, 0
+    s_cmp_gt_u32 s[s_left], 1
+    s_cbranch_scc1 .Lperiod
+.endm
+
+.macro epilogue
+    // The final read already selected the correct LDS slot and fragment set.
+.Ltail0:
+    s_waitcnt lgkmcnt(0)
+    compute_k16 v_frag0
+    s_branch .Ldrain
+.Ltail1:
+    s_waitcnt lgkmcnt(0)
+    compute_k16 v_frag1
+.Ldrain:
+    // Drain unused copies of the last tile before writing C.
+    s_waitcnt vmcnt(0)
+    store_c_tile
+    s_waitcnt_vscnt null, 0
+.endm
+
+// ======================================================================
+// 主函数
+// ======================================================================
+
+.text
+.globl @kernel@
+.type @kernel@,@function
+.p2align 8
+@kernel@:
+    s_setreg_imm32_b32 hwreg(26, 0, 2), 2
+    load_kernargs
+    s_waitcnt lgkmcnt(0)
+    get_indices
+    prologue
+    coreloop
+    epilogue
+    s_endpgm
+.Lend:
+.size @kernel@, .Lend-@kernel@
+
+.section .rodata,"a",@progbits
+.p2align 6
+.amdhsa_kernel @kernel@
+@include descriptor.s.inc@
+    .name: @kernel@
+    .symbol: @kernel@.kd
+    .kernarg_segment_align: 8
+    .kernarg_segment_size: 48
+    .group_segment_fixed_size: 18432
+    .private_segment_fixed_size: 0
+    .sgpr_count: 32
+    .vgpr_count: 240
+    .sgpr_spill_count: 0
+    .vgpr_spill_count: 0
+    .wavefront_size: 32
+    .reqd_workgroup_size: [128, 1, 1]
+    .max_flat_workgroup_size: 128
+    .workgroup_processor_mode: 1
+...
+.end_amdgpu_metadata

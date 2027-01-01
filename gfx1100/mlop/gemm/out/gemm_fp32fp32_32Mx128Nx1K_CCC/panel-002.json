@@ -1,0 +1,128 @@
+{
+  "mnk": [
+    32,
+    128,
+    1
+  ],
+  "dtype": "fp32",
+  "output": "fp32",
+  "layout": "rrr",
+  "ld": [
+    1,
+    128,
+    128
+  ],
+  "accumulator": "fp32",
+  "clock": "auto",
+  "ring": 1024,
+  "warm": 1024,
+  "ring_cap": 1024,
+  "intervening_ab_bytes": 654720,
+  "exceeds_twice_mall": false,
+  "reuse": "limited_rotation_cache_reuse_possible",
+  "rounds": 24,
+  "index": [
+    "ours",
+    "hipblas"
+  ],
+  "arms": {
+    "ours": {
+      "samples_us": [
+        3.051893553,
+        2.486373996,
+        2.459459938,
+        2.454108326,
+        2.465710044,
+        2.454538131,
+        2.472505905,
+        2.453638706,
+        2.453600522,
+        2.474733396,
+        2.46496778,
+        2.453990281,
+        2.466374077,
+        2.453287132,
+        2.476139693,
+        2.454069443,
+        2.456686459,
+        2.453795867,
+        2.454342786,
+        2.453951165,
+        2.455319278,
+        2.452623099,
+        2.455202164,
+        2.458952134
+      ],
+      "median_us": 2.455260721,
+      "tflops": 0.003336509206510456,
+      "checked": 8192,
+      "max_abs": 0.0,
+      "max_scaled": 0.0
+    },
+    "hipblas": {
+      "samples_us": [
+        3.302404191,
+        3.092049854,
+        2.922945423,
+        2.926539164,
+        2.930913121,
+        2.923686523,
+        2.92431144,
+        2.925053705,
+        2.922202228,
+        2.918998944,
+        2.930952236,
+        2.925522393,
+        2.923295833,
+        2.92446767,
+        2.927397378,
+        2.925561508,
+        2.924233442,
+        2.92372657,
+        2.921578009,
+        2.921929583,
+        2.918882761,
+        2.925405279,
+        2.926303772,
+        2.924781293
+      ],
+      "median_us": 2.9246244815,
+      "tflops": 0.002801043365334354,
+      "checked": 8192,
+      "max_abs": 0.0,
+      "max_scaled": 0.0
+    }
+  },
+  "device": "Radeon RX 7900 XTX HIP 7.2 0000:03:00.0",
+  "verified": true,
+  "candidates": {
+    "ours": {
+      "co": "/tmp/gfx1100-serial-work/fp32_rrr_32x128x1_ld1x128x128_fp32-enk5jm0_/search/recommended.co",
+      "sha256": "52e1de142233bf5507048c2e467010950defdd05b1aaf2631edf4269b3aa77b4",
+      "symbol": "decode_l1_p1_w4_u1__b128_guard_v1",
+      "grid": 8,
+      "threads": 128,
+      "abi": "b128_guard_v1"
+    }
+  },
+  "graph_execution": "one in flight, synchronize reset and each warm graph before timed events",
+  "reference": "independent scalar GPU, first/last, 2e-5*max(1,abs(ref))",
+  "rounding": "nearest 1/64 also required",
+  "llama": "not measured",
+  "benchmark": {
+    "command": [
+      "/opt/rocm/bin/hipcc",
+      "-O3",
+      "-std=c++17",
+      "--offload-arch=gfx1100",
+      "-I/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/rocWMMA/library/include",
+      "/home/feifei/repo/ff-rocm-play/gfx1100/op/gemm/S6_bench/external/fixed.cpp",
+      "-lhipblas"
+    ],
+    "source": "6b281593327bc237cea739e4f04bd01162db50b974c6d7c72911d5f5c32d1f2a",
+    "rocWMMA": "97562d33167f5dda32fa319cc5b4f62815bdd9e3",
+    "hipcc": 1768005062000000000
+  },
+  "executable": "77b3c4447c9d7a0b39f9610292d4de58e39e8ebd4b91fcbd9689997d7a6ba308",
+  "hipblas": "GemmEx library baseline, independent of llama.cpp"
+}

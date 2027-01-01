@@ -1,0 +1,393 @@
+// Frozen Design product s_2b767ef556129357
+#define TileM 192
+#define TileN 64
+#define TileK 16
+#define WaveM 4
+#define WaveN 1
+#define BuffCnt 2
+#include <hip/hip_runtime.h>
+
+namespace {
+using Half8 = _Float16 __attribute__((ext_vector_type(8)));
+using Half16 = _Float16 __attribute__((ext_vector_type(16)));
+using Float8 = float __attribute__((ext_vector_type(8)));
+
+constexpr unsigned kWaveTileM = TileM / WaveM;
+constexpr unsigned kWaveTileN = TileN / WaveN;
+constexpr unsigned kWmmaM = 16;
+constexpr unsigned kWmmaN = 16;
+constexpr unsigned kWmmaK = 16;
+constexpr unsigned kRepeatM = kWaveTileM / kWmmaM;
+constexpr unsigned kRepeatN = kWaveTileN / kWmmaN;
+constexpr unsigned kPackK = 8;
+constexpr unsigned kPacks = TileK / kPackK;
+
+constexpr unsigned kThreads=128;
+__device__ __forceinline__ float* addr_global_c(float* p,unsigned row,unsigned col,unsigned stride) {
+    return p+row*stride+col;
+}
+}
+extern "C" __global__ __launch_bounds__(kThreads)
+void gemm_fp16_1tg_4wv_48Mx4_64Nx1_16K_2buff_auto_2b767ef556129357(
+    const _Float16* __restrict__ A,
+    const _Float16* __restrict__ B,
+    float* __restrict__ C,
+    unsigned M,
+    unsigned N,
+    unsigned K,
+    unsigned lda,
+    unsigned ldb,
+    unsigned ldc) {
+    const unsigned tid = threadIdx.x;
+    const unsigned tg_id = blockIdx.x;
+    if (blockDim.x != kThreads || M == 0 || N == 0 || K == 0 ||
+        (M % TileM) != 0 || (N % TileN) != 0 || (K % TileK) != 0 ||
+        lda < K || ldb < K || ldc < N || (lda % kPackK) != 0 || (ldb % kPackK) != 0) {
+        return;
+    }
+    const unsigned grid_m = M / TileM;
+    const unsigned grid_n = N / TileN;
+    if (gridDim.x != grid_m * grid_n) return;
+
+    const unsigned block_row = (tg_id / grid_n) * TileM;
+    const unsigned block_col = (tg_id % grid_n) * TileN;
+
+    const unsigned wave_id = tid / 32;
+    const unsigned lane = tid % 32;
+    const unsigned wave_row = (wave_id / WaveN) * kWaveTileM;
+    const unsigned wave_col = (wave_id % WaveN) * kWaveTileN;
+    const unsigned lane_row16 = lane % kWmmaM;
+    const unsigned lane_half = lane / kWmmaM;
+
+    const unsigned copy_pack = tid % kPacks;
+    const unsigned copy_base = tid / kPacks;
+
+    const unsigned tiles = K / TileK;
+
+    const unsigned origin = (tg_id * 0u) % tiles;
+    auto start = [&](unsigned q) { return ((origin+q)%tiles)*TileK; };
+    auto load = [](const _Float16* p) { return *reinterpret_cast<const Half8*>(p); };
+    auto swizzle = [](unsigned row,unsigned pack) {return row ^ ((pack*4u)&7u);};
+    Float8 acc[kRepeatM][kRepeatN] = {};
+
+    __shared__ Half8 shared[256];
+    Half16 fA0[4];
+    Half16 fA1[4];
+    Half16 fA2[4];
+    Half16 fB0[1];
+    Half16 fB1[1];
+    Half16 fB2[1];
+    Half16 fB3[1];
+    Half8 copyB[6][1];
+    // load_B q+0 sub=0
+    if (0u+0u < tiles) {
+        const unsigned t = 0u+0u;
+        const unsigned slot=0+(t%2)*128;
+        #pragma unroll
+        for(unsigned i=0;i<1;++i) {
+            unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+            if (row<64) copyB[t%6][i]=load(B+(block_col+row)*ldb+start(t)+8*pack);
+        }
+    }
+    // load_B q+1 sub=0
+    if (0u+1u < tiles) {
+        const unsigned t = 0u+1u;
+        const unsigned slot=0+(t%2)*128;
+        #pragma unroll
+        for(unsigned i=0;i<1;++i) {
+            unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+            if (row<64) copyB[t%6][i]=load(B+(block_col+row)*ldb+start(t)+8*pack);
+        }
+    }
+    // load_B q+2 sub=0
+    if (0u+2u < tiles) {
+        const unsigned t = 0u+2u;
+        const unsigned slot=0+(t%2)*128;
+        #pragma unroll
+        for(unsigned i=0;i<1;++i) {
+            unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+            if (row<64) copyB[t%6][i]=load(B+(block_col+row)*ldb+start(t)+8*pack);
+        }
+    }
+    // read_A0 q+0 sub=0
+    if (0u+0u < tiles) {
+        const unsigned t = 0u+0u;
+        const unsigned row=wave_row+0+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA0[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // read_A1 q+0 sub=0
+    if (0u+0u < tiles) {
+        const unsigned t = 0u+0u;
+        const unsigned row=wave_row+16+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA1[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // load_B q+3 sub=0
+    if (0u+3u < tiles) {
+        const unsigned t = 0u+3u;
+        const unsigned slot=0+(t%2)*128;
+        #pragma unroll
+        for(unsigned i=0;i<1;++i) {
+            unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+            if (row<64) copyB[t%6][i]=load(B+(block_col+row)*ldb+start(t)+8*pack);
+        }
+    }
+    // read_A0 q+1 sub=0
+    if (0u+1u < tiles) {
+        const unsigned t = 0u+1u;
+        const unsigned row=wave_row+0+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA0[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // read_A1 q+1 sub=0
+    if (0u+1u < tiles) {
+        const unsigned t = 0u+1u;
+        const unsigned row=wave_row+16+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA1[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // read_A2 q+0 sub=0
+    if (0u+0u < tiles) {
+        const unsigned t = 0u+0u;
+        const unsigned row=wave_row+32+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA2[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // load_B q+4 sub=0
+    if (0u+4u < tiles) {
+        const unsigned t = 0u+4u;
+        const unsigned slot=0+(t%2)*128;
+        #pragma unroll
+        for(unsigned i=0;i<1;++i) {
+            unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+            if (row<64) copyB[t%6][i]=load(B+(block_col+row)*ldb+start(t)+8*pack);
+        }
+    }
+    // read_A0 q+2 sub=0
+    if (0u+2u < tiles) {
+        const unsigned t = 0u+2u;
+        const unsigned row=wave_row+0+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA0[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // read_A1 q+2 sub=0
+    if (0u+2u < tiles) {
+        const unsigned t = 0u+2u;
+        const unsigned row=wave_row+16+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA1[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // read_A2 q+1 sub=0
+    if (0u+1u < tiles) {
+        const unsigned t = 0u+1u;
+        const unsigned row=wave_row+32+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA2[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // load_B q+5 sub=0
+    if (0u+5u < tiles) {
+        const unsigned t = 0u+5u;
+        const unsigned slot=0+(t%2)*128;
+        #pragma unroll
+        for(unsigned i=0;i<1;++i) {
+            unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+            if (row<64) copyB[t%6][i]=load(B+(block_col+row)*ldb+start(t)+8*pack);
+        }
+    }
+    // write_B q+0 sub=0
+    if (0u+0u < tiles) {
+        const unsigned t = 0u+0u;
+        const unsigned slot=0+(t%2)*128;
+        #pragma unroll
+        for(unsigned i=0;i<1;++i) {
+            unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+            if (row<64) shared[slot+pack*64+swizzle(row,pack)]=copyB[t%6][i];
+        }
+    }
+    // pub1 q+0 sub=0
+    if (0u+0u < tiles) {
+        const unsigned t = 0u+0u;
+        __syncthreads();
+    }
+    // read_B0 q+0 sub=0
+    if (0u+0u < tiles) {
+        const unsigned t = 0u+0u;
+        const unsigned slot=0+(t%2)*128;
+        const unsigned row=wave_col+0+lane_row16;
+        Half8 pair[]={shared[slot+0+swizzle(row,0)],shared[slot+64+swizzle(row,1)]};
+        fB0[(t*1+0)%1]=__builtin_bit_cast(Half16,pair);
+    }
+    // read_A0 q+3 sub=0
+    if (0u+3u < tiles) {
+        const unsigned t = 0u+3u;
+        const unsigned row=wave_row+0+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA0[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // read_A1 q+3 sub=0
+    if (0u+3u < tiles) {
+        const unsigned t = 0u+3u;
+        const unsigned row=wave_row+16+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA1[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    // read_A2 q+2 sub=0
+    if (0u+2u < tiles) {
+        const unsigned t = 0u+2u;
+        const unsigned row=wave_row+32+lane_row16;
+        Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+        fA2[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+    }
+    for(unsigned q=0;q<tiles;q+=1) {
+        // load_B q+6 sub=0
+        if (q+6u < tiles) {
+            const unsigned t = q+6u;
+            const unsigned slot=0+(t%2)*128;
+            #pragma unroll
+            for(unsigned i=0;i<1;++i) {
+                unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+                if (row<64) copyB[t%6][i]=load(B+(block_col+row)*ldb+start(t)+8*pack);
+            }
+        }
+        // write_B q+1 sub=0
+        if (q+1u < tiles) {
+            const unsigned t = q+1u;
+            const unsigned slot=0+(t%2)*128;
+            #pragma unroll
+            for(unsigned i=0;i<1;++i) {
+                unsigned idx=tid+i*kThreads, row=idx/kPacks, pack=idx%kPacks;
+                if (row<64) shared[slot+pack*64+swizzle(row,pack)]=copyB[t%6][i];
+            }
+        }
+        // read_B1 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            const unsigned slot=0+(t%2)*128;
+            const unsigned row=wave_col+16+lane_row16;
+            Half8 pair[]={shared[slot+0+swizzle(row,0)],shared[slot+64+swizzle(row,1)]};
+            fB1[(t*1+0)%1]=__builtin_bit_cast(Half16,pair);
+        }
+        // read_B2 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            const unsigned slot=0+(t%2)*128;
+            const unsigned row=wave_col+32+lane_row16;
+            Half8 pair[]={shared[slot+0+swizzle(row,0)],shared[slot+64+swizzle(row,1)]};
+            fB2[(t*1+0)%1]=__builtin_bit_cast(Half16,pair);
+        }
+        // read_B3 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            const unsigned slot=0+(t%2)*128;
+            const unsigned row=wave_col+48+lane_row16;
+            Half8 pair[]={shared[slot+0+swizzle(row,0)],shared[slot+64+swizzle(row,1)]};
+            fB3[(t*1+0)%1]=__builtin_bit_cast(Half16,pair);
+        }
+        // pub1 q+1 sub=0
+        if (q+1u < tiles) {
+            const unsigned t = q+1u;
+            __syncthreads();
+        }
+        // accG0 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[0][0] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA0[(t*1+0)%4], fB0[(t*1+0)%1], acc[0][0]);
+        }
+        // accG1 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[1][0] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA1[(t*1+0)%4], fB0[(t*1+0)%1], acc[1][0]);
+        }
+        // accG2 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[2][0] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA2[(t*1+0)%4], fB0[(t*1+0)%1], acc[2][0]);
+        }
+        // read_B0 q+1 sub=0
+        if (q+1u < tiles) {
+            const unsigned t = q+1u;
+            const unsigned slot=0+(t%2)*128;
+            const unsigned row=wave_col+0+lane_row16;
+            Half8 pair[]={shared[slot+0+swizzle(row,0)],shared[slot+64+swizzle(row,1)]};
+            fB0[(t*1+0)%1]=__builtin_bit_cast(Half16,pair);
+        }
+        // accG3 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[0][1] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA0[(t*1+0)%4], fB1[(t*1+0)%1], acc[0][1]);
+        }
+        // accG4 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[1][1] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA1[(t*1+0)%4], fB1[(t*1+0)%1], acc[1][1]);
+        }
+        // accG5 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[2][1] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA2[(t*1+0)%4], fB1[(t*1+0)%1], acc[2][1]);
+        }
+        // accG6 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[0][2] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA0[(t*1+0)%4], fB2[(t*1+0)%1], acc[0][2]);
+        }
+        // accG7 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[1][2] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA1[(t*1+0)%4], fB2[(t*1+0)%1], acc[1][2]);
+        }
+        // accG8 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[2][2] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA2[(t*1+0)%4], fB2[(t*1+0)%1], acc[2][2]);
+        }
+        // accG9 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[0][3] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA0[(t*1+0)%4], fB3[(t*1+0)%1], acc[0][3]);
+        }
+        // read_A0 q+4 sub=0
+        if (q+4u < tiles) {
+            const unsigned t = q+4u;
+            const unsigned row=wave_row+0+lane_row16;
+            Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+            fA0[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+        }
+        // accG10 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[1][3] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA1[(t*1+0)%4], fB3[(t*1+0)%1], acc[1][3]);
+        }
+        // read_A1 q+4 sub=0
+        if (q+4u < tiles) {
+            const unsigned t = q+4u;
+            const unsigned row=wave_row+16+lane_row16;
+            Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+            fA1[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+        }
+        // accG11 q+0 sub=0
+        if (q+0u < tiles) {
+            const unsigned t = q+0u;
+            acc[2][3] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(fA2[(t*1+0)%4], fB3[(t*1+0)%1], acc[2][3]);
+        }
+        // read_A2 q+3 sub=0
+        if (q+3u < tiles) {
+            const unsigned t = q+3u;
+            const unsigned row=wave_row+32+lane_row16;
+            Half8 pair[]={load(A+(block_row+row)*lda+start(t)+0),load(A+(block_row+row)*lda+start(t)+8)};
+            fA2[(t*1+0)%4]=__builtin_bit_cast(Half16,pair);
+        }
+    }
+#pragma unroll
+    for (unsigned i = 0; i < kRepeatM; ++i)
+#pragma unroll
+        for (unsigned j = 0; j < kRepeatN; ++j) {
+            const unsigned col = block_col + wave_col + j * kWmmaN + lane_row16;
+#pragma unroll
+            for (unsigned e = 0; e < 8; ++e) {
+                const unsigned row = block_row + wave_row + i * kWmmaM + 2 * e + lane_half;
+                *addr_global_c(C, row, col, ldc) = acc[i][j][e];
+            }
+        }
+}

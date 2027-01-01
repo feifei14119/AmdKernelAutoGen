@@ -1,0 +1,34 @@
+{
+  "controls": {
+    "output": {"direct_width_B": 4, "lds_widths_B": [4, 8, 16], "layouts": ["compact", "padded", "xor"], "store_ring_slots": [1, 2]},
+    "pre_shuffle": {"A": "pre_shuffle_A", "B": "pre_shuffle_B", "AB": "pre_shuffle_AB"},
+    "inst_prefetch_distance": [1, 2, 3],
+    "wave_pair_lds": {"A": "M", "B": "N"}
+  },
+  "strategies": {
+    "grid": ["grid.md", "每 TG 的 wave 数"],
+    "persistent_grid": ["grid.md", "网格局部性和持久化"],
+    "split_k": ["grid.md", "小输出、长 K 的 split-K"],
+    "input_layout": ["layout.md", "先画出 lane 要什么"],
+    "pre_shuffle_A": ["layout.md", "按 K 块预排 A 和 B"],
+    "pre_shuffle_B": ["layout.md", "B pre-shuffle 的三种对照"],
+    "pre_shuffle_AB": ["layout.md", "按 K 块预排 A 和 B"],
+    "lds_layout": ["layout.md", "LDS 的写入和读取分开设计"],
+    "wave_pair_lds": ["lds-pairs.md", "从静态布局走到真实流水"],
+    "data_prefetch": ["pipeline.md", "将一次预取拆成多段"],
+    "fragment_ready": ["pipeline.md", "分片就绪与不对称面板"],
+    "producer_waves": ["pipeline.md", "生产者、消费者与同步"],
+    "page_table_prefetch": ["prefetch.md", "Page table prefetch（页表预取）"],
+    "gl2_prefetch": ["prefetch.md", "GL2 prefetch（二级缓存数据预取）"],
+    "scalar_prefetch": ["prefetch.md", "标量元数据与实际数据预取"],
+    "instruction_prefetch": ["prefetch.md", "Instruction prefetch（指令预取）"],
+    "register_layout": ["isa.md", "地址和寄存器一起分配"],
+    "interleave": ["isa.md", "围绕 WMMA 安排独立工作"],
+    "direct_output": ["epilogue.md", "从输出所有权推导写地址"],
+    "vector_output": ["epilogue.md", "选择让单个 lane 获得连续值的方式"],
+    "output_permutation": ["layout.md", "用输入置换改善输出写回"],
+    "lane_exchange": ["epilogue.md", "在半 wave 内交换"],
+    "lds_output": ["epilogue.md", "经 LDS 改变写出分工"],
+    "edge_output": ["grid.md", "写回和边界"]
+  }
+}

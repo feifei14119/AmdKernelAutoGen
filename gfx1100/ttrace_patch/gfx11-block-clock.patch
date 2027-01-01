@@ -1,0 +1,43 @@
+diff --git a/source/gfx11/gfx11parser.h b/source/gfx11/gfx11parser.h
+index 865b88e..c481f73 100644
+--- a/source/gfx11/gfx11parser.h
++++ b/source/gfx11/gfx11parser.h
+@@ -59,6 +59,18 @@ public:
+     gfx10::Token next() final;
+ 
+ private:
++    // Diagnostic gfx1100 correction. bit_ptr points past the 64-bit lookahead.
++    // Skip ordinary nibble alignment. Charge an inferred idle gap once at the
++    // first real token of a new 32-byte block, including realtime records.
++    void account_block_padding()
++    {
++        const size_t start = bit_ptr - 64;
++        if (start % 256 == 0 && start > last_end + 4)
++            globaltime += 17;
++        last_end = start + bits_toread;
++    }
++
++    size_t last_end = 0;
+     TokenLookupTable lookupbits{};
+ };
+ } // namespace gfx11
+diff --git a/source/gfx11/gfx11token.cpp b/source/gfx11/gfx11token.cpp
+index 1c7c9a6..1f4b4ba 100644
+--- a/source/gfx11/gfx11token.cpp
++++ b/source/gfx11/gfx11token.cpp
+@@ -67,6 +67,7 @@ gfx10::Token TokenGenerator::next()
+         }
+ 
+         bits_toread = info.length;
++        account_block_padding();
+ 
+         int64_t real = 0;
+         globaltime = advanceTime(lookupbits, info, real);
+@@ -116,6 +117,7 @@ gfx10::Token TokenGenerator::next()
+         }
+ 
+         bits_toread = info.length;
++        account_block_padding();
+ 
+         int64_t real = 0;
+         globaltime = advanceTime(lookupbits, info, real);

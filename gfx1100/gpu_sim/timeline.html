@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gfx1100 · 模拟时间线</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101920;color:#e5f1f6;font:14px system-ui}header,nav,footer{padding:12px 2vw}h1{font-size:20px;margin:0 0 6px}b{color:#64e3c6}nav{background:#192932;display:flex;gap:14px;align-items:center;flex-wrap:wrap}select,input{background:#101920;color:white;border:1px solid #567;border-radius:5px;padding:4px}main{height:60vh;overflow:auto;border-block:1px solid #3b515b}.row{display:flex;align-items:center;position:relative;height:25px;border-bottom:1px solid #24333b;font:12px monospace;cursor:pointer}.label{width:340px;position:sticky;left:0;z-index:2;overflow:hidden;white-space:nowrap;background:#15222a;color:#c4d6df;padding:5px 8px}.row:hover,.row:hover .label,.on,.on .label{background:#32495a}.bar{position:absolute;height:12px;min-width:1px}.axis{position:sticky;top:0;background:#253642;z-index:3}.tick{position:absolute;color:#a6bacc}.legend{font-size:13px}#info{white-space:pre-wrap;font:14px monospace;min-height:52px}summary{cursor:pointer;color:#72d9ff}pre{white-space:pre-wrap}
+</style>
+<header><h1>gfx1100　指令时间线　<b id="period"></b></h1>实验性模拟 · 单 WGP · 时间单位 sclk · 不代表实测 ttrace</header>
+<nav>
+<label>迭代 <select id="it"></select></label><label>Wave <select id="wave"></select></label>
+<label>资源 <select id="unit"></select></label><label>缩放 <input type="range" id="zoom" min="-2" max="4" step=".25" value="0"></label>
+<span class="legend"><span style="color:#ed8c96">■ 发射前等待</span>　<span style="color:#ffcb72">■ 发射到服务</span>　<b>■ 服务到完成</b>　白线为发射</span>
+</nav>
+<main id="chart"></main><footer><div id="info"></div><details><summary>资源工作量、等待归因与假设</summary><pre id="summary"></pre></details></footer>
+<script>
+const data=/*DATA*/, $=id=>document.getElementById(id), ev=data.events;
+$('period').textContent=data.period.toFixed(2)+' sclk/step · '+(data.converged?'已收敛':'未收敛');
+function fill(id,key,all){if(all)$(id).add(new Option('全部','*'));for(const x of new Set(ev.map(e=>e[key])))$(id).add(new Option(x,x))}
+fill('it','iteration');fill('wave','wave',true);fill('unit','resource',true);
+$('it').selectedIndex=$('it').length-1;$('wave').value='0';
+$('summary').textContent='全部迭代汇总。不同 wave 的等待可能重叠。\n'+JSON.stringify({busy:data.busy,stalls:data.stalls,warnings:data.warnings,profile:data.profile,counts:data.counts},null,2);
+function add(parent,cls,text=''){let n=document.createElement('div');n.className=cls;n.textContent=text;parent.append(n);return n}
+function draw(){
+ const c=$('chart');c.replaceChildren();$('info').textContent='点击指令查看时刻与等待原因';
+ const rows=ev.filter(e=>e.iteration==$('it').value&&($('wave').value=='*'||e.wave==$('wave').value)&&($('unit').value=='*'||e.resource==$('unit').value));
+ if(!rows.length){add(c,'row','该筛选条件下无事件');return}
+ const scale=2**Number($('zoom').value), base=Math.floor(rows.reduce((v,r)=>Math.min(v,r.issue-r.wait_sclk),Infinity)/10)*10;
+ const end=rows.reduce((v,r)=>Math.max(v,r.done),0),width=410+(end-base)*scale;
+ function x(t){return 340+(t-base)*scale+'px'}
+ let head=add(c,'row axis');head.style.width=width+'px';add(head,'label','Wave / 序号 / 静态指令');
+ for(let i=base;i<=end;i+=Math.ceil(80/scale)){add(head,'tick',i).style.left=x(i)}
+ for(const e of rows){
+ let row=add(c,'row');row.style.width=width+'px';add(row,'label','w'+e.wave+' #'+e.index+' '+e.text);
+ function bar(a,b,color){if(b<=a)return;let n=add(row,'bar');Object.assign(n.style,{left:x(a),width:(b-a)*scale+'px',background:color})}
+ bar(e.issue-e.wait_sclk,e.issue,'#ed8c96');bar(e.issue,e.start,'#ffcb72');bar(e.start,e.done,'#64e3c6');bar(e.issue,e.issue+1/scale,'white');
+ row.onclick=()=>{c.querySelector('.on')?.classList.remove('on');row.classList.add('on');
+ $('info').textContent=e.text+'　SIMD '+e.simd+'　'+e.resource+'　队列 '+e.queue+'\n发射 '+e.issue+'　开始 '+e.start+'　资源预留至 '+e.reserved_until+'　完成 '+e.done+'\n发射前等待 '+e.wait_sclk+'　最后约束 '+e.issue_reason+'　服务约束 '+e.service_reason}
+ }}
+for(const id of ['it','wave','unit','zoom'])$(id).oninput=draw;draw()
+</script></html>

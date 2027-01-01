@@ -1,0 +1,17 @@
+{
+  "instructions": [
+    "ds_load_b128 v[40:43], v80",
+    "ds_load_b128 v[44:47], v80 offset:512",
+    "v_wmma_f32_16x16x16_f16 v[16:23], v[0:7], v[8:15], v[16:23]",
+    "v_wmma_f32_16x16x16_f16 v[24:31], v[0:7], v[8:15], v[24:31]",
+    "global_load_b128 v[52:55], v60, s[4:5]",
+    "v_add_f32 v64, v65, v66",
+    "s_mov_b32 s8, s9",
+    "s_waitcnt 0"
+  ],
+  "chains": [[0,1],[2,3],[4],[5,6]],
+  "dependencies": [],
+  "waves": 4,
+  "algorithm": "hybrid",
+  "budget": 64
+}

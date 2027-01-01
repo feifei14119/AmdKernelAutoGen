@@ -1,0 +1,161 @@
+// gfx1100 wave32. C[row,col] = sum_k A[row,k] * B[col,k] (FP16 rcr, FP32 C).
+// @symbol@: BK=32, 2 LDS TileK slots (24576 B), 2 VGPR copy slots, 2 VGPR K16 fragment sets.
+// Reference order: O0 R1 WA WB LA LB C0 O1 P C1 R2. Full tiles (M%96==0, N%96==0, K%32==0, lda/ldb%8==0).
+@include registers32.s.inc@
+.set SLOT_BYTES,    2*OPERAND_BYTES
+.set LDS_BYTES,     2*SLOT_BYTES
+
+@include division.s.inc@
+
+@include address32.s.inc@
+@include read.s.inc@
+
+.macro addr_lds_disp out, lds_slot, extra_rows
+    .set \out, (\lds_slot)*SLOT_BYTES + (\extra_rows)*PACK_BYTES
+.endm
+
+@include output.s.inc@
+
+.macro prefetch_tile slot
+    addr_global_tile_offset
+    addr_global_a
+    addr_global_b
+    .irp i,0,1,2
+        load_global_a v_copy_a+12*\slot+4*\i, v_global_a+\i
+    .endr
+    .irp i,0,1,2
+        load_global_b v_copy_b+12*\slot+4*\i, v_global_b+\i
+    .endr
+.endm
+
+.macro publish_a copy_slot, lds_slot
+    .irp i,0,1,2
+        addr_lds_disp .Lwa\@, \lds_slot, 32*\i
+        store_lds_a v_copy_a+12*\copy_slot+4*\i, .Lwa\@
+    .endr
+.endm
+
+.macro publish_b copy_slot, lds_slot
+    .irp i,0,1,2
+        addr_lds_disp .Lwb\@, \lds_slot, 32*\i
+        store_lds_b v_copy_b+12*\copy_slot+4*\i, .Lwb\@
+    .endr
+.endm
+
+.macro read_k16 frag, lds_slot, first_pack
+    .irp i,0,1,2
+        addr_lds_disp .Lra\@, \lds_slot, 16*\i
+        .irp h,0,1
+            load_lds_a \frag+8*\i+4*\h, \first_pack+\h, .Lra\@
+        .endr
+    .endr
+    .irp i,0,1,2
+        addr_lds_disp .Lrb\@, \lds_slot, 16*\i
+        .irp h,0,1
+            load_lds_b \frag+24+8*\i+4*\h, \first_pack+\h, .Lrb\@
+@include matrix.s.inc@
+// 循环控制函数 (O0 R1 WA WB LA LB C0 O1 P C1 R2)
+@include setup.s.inc@
+    // Fill every lookahead, repeating the logical last tile for short K.
+    prefetch_tile 0
+    s_waitcnt vmcnt(3)
+    publish_a 0, 0
+    s_waitcnt vmcnt(0)
+    publish_b 0, 0
+    advance_pos 1
+    prefetch_tile 1
+
+    s_waitcnt lgkmcnt(0)
+    s_barrier
+    read_k16 v_frag0, 0, 0
+.endm
+
+.macro step slot_cur, slot_next
+    // Publish q+1 from the other copy, then refill q's freed copy with q+2.
+    s_waitcnt lgkmcnt(0)
+    read_k16 v_frag1, \slot_cur, 2
+    s_waitcnt vmcnt(3)
+    publish_a \slot_next, \slot_next
+    s_waitcnt vmcnt(0)
+    publish_b \slot_next, \slot_next
+    advance_pos 2
+    prefetch_tile \slot_cur
+    compute_k16 v_frag0
+    // Release q and make q+1 visible across the workgroup.
+    s_waitcnt lgkmcnt(0)
+    s_barrier
+    compute_k16 v_frag1
+    read_k16 v_frag0, \slot_next, 0
+    s_sub_u32 s[s_left], s[s_left], 1
+.endm
+
+// Each step leaves the next tile ready for its matching tail entry.
+.macro coreloop
+    s_cmp_eq_u32 s[s_left], 1
+    s_cbranch_scc1 .Ltail0
+.Lperiod:
+    step 0, 1
+    s_cmp_eq_u32 s[s_left], 1
+    s_cbranch_scc1 .Ltail1
+    step 1, 0
+    s_cmp_gt_u32 s[s_left], 1
+    s_cbranch_scc1 .Lperiod
+.endm
+
+.macro epilogue
+    // frag0 is in flight. Fetch the matching upper half before either WMMA group.
+.Ltail0:
+    read_k16 v_frag1, 0, 2
+    s_branch .Lconsume
+.Ltail1:
+    read_k16 v_frag1, 1, 2
+.Lconsume:
+    s_waitcnt lgkmcnt(0)
+    compute_k16 v_frag0
+    compute_k16 v_frag1
+    // Drain unused copies of the last tile before writing C.
+    s_waitcnt vmcnt(0)
+    store_c_tile
+    s_waitcnt_vscnt null, 0
+.endm
+
+// ======================================================================
+// 主函数
+// ======================================================================
+
+.text
+.globl @kernel@
+.type @kernel@,@function
+.p2align 8
+@kernel@:
+    s_setreg_imm32_b32 hwreg(26, 0, 2), 2
+    load_kernargs
+    s_waitcnt lgkmcnt(0)
+    get_indices
+    prologue
+    coreloop
+    epilogue
+    s_endpgm
+.Lend:
+.size @kernel@, .Lend-@kernel@
+
+.section .rodata,"a",@progbits
+.p2align 6
+.amdhsa_kernel @kernel@
+@include descriptor.s.inc@
+    .name: @kernel@
+    .symbol: @kernel@.kd
+    .kernarg_segment_align: 8
+    .kernarg_segment_size: 48
+    .group_segment_fixed_size: 24576
+    .private_segment_fixed_size: 0
+    .sgpr_count: 32
+    .vgpr_count: 248
+    .sgpr_spill_count: 0
+    .vgpr_spill_count: 0
+    .wavefront_size: 32
+    .reqd_workgroup_size: [128, 1, 1]
+    .max_flat_workgroup_size: 128
+    .workgroup_processor_mode: 1
+...
+.end_amdgpu_metadata

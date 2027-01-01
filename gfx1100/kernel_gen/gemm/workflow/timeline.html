@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEMM / isa_opt</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1740px;padding:28px;background:#f6f8fa;color:#173343;font:14px/1.55 system-ui}
+header,.controls,.lanehead,.r{display:flex;align-items:center;gap:12px}header,.lanehead{justify-content:space-between}
+h1,h2,p{margin:.35em 0}h1{font-size:24px}h2{font-size:16px}small,.hint{color:#536777}
+a{color:#116f79}section,aside,details{margin:12px 0;padding:15px;background:white;border:1px solid #dbe3ea;border-radius:8px}
+select,button{font:inherit;color:inherit;background:white;border:1px solid #dbe3ea;padding:4px;border-radius:4px;cursor:pointer}
+.controls{flex-wrap:wrap;position:sticky;top:0;background:#f6f8fa;padding:8px 0;z-index:3}
+#metrics{display:flex;gap:16px;flex-wrap:wrap}#metrics b{display:block;font:600 17px ui-monospace,monospace}
+main{display:grid;grid-template-columns:minmax(570px,1fr) minmax(260px,32%);gap:14px}
+aside{position:sticky;top:65px;max-height:85vh;overflow:auto;align-self:start}
+.r{width:100%;padding:2px 5px;font:12px/1.5 ui-monospace,monospace;text-align:left;border-color:transparent;gap:4px}
+.r:hover,.active{background:#eef5ff;border-color:#99bfda}.r span:first-child{width:185px;overflow-wrap:anywhere}
+.track{flex:1;height:13px;background:repeating-linear-gradient(to right,#ecf0f4 0 1px,transparent 1px 10%);position:relative}
+.track i{position:absolute;min-width:2px;height:100%;border-radius:2px}.r output{width:146px;text-align:right}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f8;padding:10px;font:12px/1.5 monospace}
+summary{cursor:pointer;font-weight:600}label{white-space:nowrap}
+@media(max-width:960px){main{display:block}aside{position:static}body{padding:10px}.controls{position:static}.lanehead{flex-wrap:wrap}.r span:first-child{width:120px}.r output{width:115px}}
+</style>
+<header><h1 id="title"></h1><a href="report.md">实验报告 ↗</a></header>
+<section id="metrics"></section>
+<section><h2>独立确认</h2><p class="hint" id="budget"></p><div style="overflow:auto"><table style="text-align:left;border-spacing:16px 5px;white-space:nowrap"><thead><tr><th>源码</th><th>策略</th><th>穿插</th><th>初筛</th><th>确认</th><th>复测</th><th>相对 ASM</th><th>判定</th></tr></thead><tbody id="shortlist"></tbody></table></div></section>
+<div class="controls"><label>阶段 <select id="tile"></select></label>
+<label>ASM <select id="base"></select></label>
+<label>isa_opt <select id="micro"></select></label>
+<label>对照 <select id="mode"><option value="both">并列</option><option>ASM</option><option>isa_opt</option></select></label></div>
+<p class="hint">点击组查看依赖和指令。各图从本阶段起点计。蓝色为计算，青色为数据搬运，橙色为等待或同步，浅色为模型就绪尾段。三组 wave 独立采样。</p>
+<main><div id="charts"></div><aside><h2>步骤详情</h2><pre id="info">请选择步骤</pre></aside></main>
+<details open><summary>指令变换与搜索记录</summary><label>候选 <select id="variant"></select></label><pre id="diff"></pre></details>
+<details><summary>排程、校验状态与筛选</summary><pre id="trials"></pre></details>
+<details><summary>确认样本、K 序列和反馈</summary><pre id="samples"></pre></details>
+<script>
+/*TIMING*/
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), r=data.result,p=data.pipe,exec=expandPipeline(p,p.rounds);
+const fmt=t=>Number.isInteger(t)?String(t):t.toFixed(1);
+const put=(el,tag,text)=>{const n=document.createElement(tag);n.textContent=text;el.appendChild(n);return n};
+const option=(el,t,v)=>put(el,'option',t).value=v;
+const json=x=>JSON.stringify(x,null,2);
+$('title').textContent='GEMM / '+r.symbol+' · '+r.status;
+data.header.slice(1).forEach((k,i)=>put(put($('metrics'),'div',k),'b',data.row[i+1]));
+for(let i=-1;i<=p.tiles;i++)option($('tile'),i<0?'序言':i===p.tiles?'写回':'q = '+i,i);
+$('tile').value=Math.min(6,p.tiles-1);
+for(const [key,id] of [['asm','base'],['l2','micro']]){
+  const w=r[key]?.waves||[];
+  if(!w.length)option($(id),'无 ATT',0);
+  w.forEach((v,i)=>option($(id),v.wave,i));
+}
+$('trials').textContent=json({tested:r.tested,recommended:r.recommended,screen:r.trials,all:data.trials});
+$('samples').textContent=json({notes:data.notes,timings:r.timings,model:data.model});
+$('budget').textContent='合法 '+r.legal+' · 初筛尝试 '+r.trials.length+' · 未测 '+r.pending.length+' · '+(r.stop||'离线')+'。倍率大于 1 表示更快。';
+for (const x of r.finalists||[]){
+ const tr=put($('shortlist'),'tr',''), v=data.trials.find(y=>y.id===x.id);
+ const a=put(put(tr,'td',''),'a',x.id+(r.tested===x.id?' · 主对照':''));
+ a.href='candidates/'+x.id+'/kernel.s';
+ for(const val of [v.family,v.interleaved?'是':'否',x.screen,...['confirm','replicate','asm'].map(k=>x.timings[k].ratio),x.status])put(tr,'td',typeof val==='number'?val.toFixed(4)+'×':val)
+}
+const view=$('variant');
+for(const v of data.trials)option(view,v.family+' · '+v.id+' · '+(v.ratio?.toFixed(4)||'待测'),v.id);
+if(r.tested)view.value=r.tested;
+function difference(){
+  const v=data.trials.find(x=>x.id===view.value);
+  const lines=['位置   ASM → isa_opt 原始 ID    isa_opt 指令'];
+  for(const [j,old,id,fix] of v.changes) lines.push(j+'   '+old+' → '+id+'   '+(fix||data.code[id].text));
+  $('diff').textContent=lines.join('\n')+'\n'+json({steady:v.projection,parent:r.baseline_projection,local:v.model,proof:v.proof});
+}
+function draw(){
+  const q=+$('tile').value,root=$('charts');root.replaceChildren();
+  const design=exec.nodes.filter(e=>e.g===q);
+  const sets=[];
+  function show(row){
+    for(const b of root.querySelectorAll('button'))b.classList.toggle('active',b===row.button||!!row.key&&b.dataset.key===row.key);
+    const e=exec.issued.get(row.key);
+    const ids=row.ids||[...new Set(sets.flatMap(s=>s.filter(g=>g.key===row.key).flatMap(g=>g.ids)))];
+    const selected=new Set(ids);
+    const ins=ids.map(i=>i+'  '+data.code[i].text+'  (L'+data.code[i].line+')').join('\n');
+    const text=[row.label,'区间 '+fmt(row.a)+' → '+fmt(row.b)+' '+row.unit];
+    if(e)text.push('操作 '+e.key,'前驱 '+e.deps.map(x=>x.key+(e.release.has(x)?' [issue]':'')).join(', '),
+      '后继 '+e.users.map(x=>x.key).join(', '),'输入 '+e.src.join(', '),'输出 '+e.dst.join(', '),
+      '模型发射段 '+fmt(e.time.issueEnd-e.time.start)+' sclk，至就绪 '+fmt(e.time.ready-e.time.start)+' sclk',
+      '窗口 '+json(data.windows.find(x=>e.phase==='coreloop'&&x.id.join('/')===e.step.id.join('/'))||{}));
+    if(row.events)text.push('原始 ID / 发射 / stall / duration (ticks) / 实际 ISA',row.events.map(v=>v.join(' · ')).join('\n'));
+    if(ids.length)text.push('原始静态 ID / ISA',ins,'组边界依赖',
+       data.edges.filter(x=>selected.has(x.src)!==selected.has(x.dst)).map(x=>x.src+' → '+x.dst+' '+x.kind+' '+x.reason+(x.distance?' [loop]':'')).join('\n'));
+    $('info').textContent=text.join('\n');
+  }
+  function panel(title,caption,rows,unit,shared){
+    const box=put(root,'section',''),head=put(box,'div','');head.className='lanehead';
+    put(head,'h2',title);put(head,'small',caption);
+    if(!rows.length){put(box,'p','没有完整的实测数据');return}
+    const t0=Math.min(...rows.map(x=>x.a)),scale=shared||Math.max(1,...rows.map(x=>x.b-t0));
+    put(box,'small','0 – '+fmt(scale)+' '+unit+'　 ·　 起点 / 跨度 / '+(shared?'stall':'至就绪'));
+    for(const x of rows){
+      const btn=put(box,'button','');btn.className='r';x.button=btn;x.unit=unit;
+      btn.dataset.key=x.key||'';btn.onclick=()=>show(x);
+      put(btn,'span',x.label);const track=put(btn,'span','');track.className='track';
+      const color=/^acc/.test(x.label)?'#3369bb':/wait|ready|VM|publish|release|barrier|operands|drain|prefill/i.test(x.label)?'#c97724':'#12867c';
+      const bar=(end,alpha)=>{const b=put(track,'i','');Object.assign(b.style,{left:100*(x.a-t0)/scale+'%',width:100*(end-x.a)/scale+'%',background:color,opacity:alpha})};
+      bar(x.b,.25);bar(x.issue??x.b,1);
+      put(btn,'output',[x.a-t0,(x.issue??x.b)-x.a,x.stall??(x.b-x.a)].map(fmt).join(' / '));
+    }
+  }
+  panel('Design · 参考排程','发射跨度与就绪时间，独立于整核下界',design.map(e=>({
+      label:e.key,key:e.key,a:e.time.start,b:Math.max(e.time.ready,e.time.issueEnd),issue:e.time.issueEnd})),'sclk');
+  for(const [key,id] of [['asm','base'],['l2','micro']]){
+    const w=r[key]?.waves[+$(id).value],groups=w?(q<0?w.prologue:q===p.tiles?w.epilogue:w.tiles[q]):[];
+    sets.push(groups.map(g=>{
+      const ref=g.ref?.join('/');
+      return {label:ref||g.tag,key:ref,ids:g.ids,events:g.events,a:g.start,b:g.end,stall:g.stall};
+    }));
+  }
+  const scale=Math.max(1,...sets.map(s=>s.length?Math.max(...s.map(x=>x.b))-Math.min(...s.map(x=>x.a)):0));
+  for(const [i,name] of ['ASM','isa_opt'].entries()){
+    if($('mode').value==='both'||$('mode').value===name)
+       panel(name+(i?' · '+(r.tested||'待测'):''),'解码跨度含 stall，不代表结果就绪延迟',sets[i],'ATT ticks',scale);
+  }
+  (root.querySelector('[data-key^="acc/"]')||root.querySelector('button'))?.click();
+}
+for(const el of document.querySelectorAll('select'))el.onchange=draw;
+view.onchange=difference;difference();draw();
+</script></html>

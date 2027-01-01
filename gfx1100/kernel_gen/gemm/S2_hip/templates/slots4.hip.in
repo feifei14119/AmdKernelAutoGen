@@ -1,0 +1,130 @@
+// @symbol@: FP16 rcr, FP32 C, BK=32, 4 LDS slots (49152 B), 2 copy slots, 2 VGPR frag sets.
+// Reference order: O0 R1 LA WA LB WB C0 O1 P C1 R2.
+#define TileM 96
+#define TileN 96
+#define TileK @bk@
+#define WaveM 2
+#define WaveN 2
+#define WaveCnt (WaveM * WaveN)
+#define BuffCnt @slots@
+
+@include types.hip.inc@
+constexpr unsigned kPacksPerSubK = kWmmaK / kPackK;
+constexpr unsigned kThreads = 32 * WaveCnt;
+constexpr unsigned kRowsPerGroup = kThreads / kPacks;
+constexpr unsigned kCopyItersA = TileM / kRowsPerGroup;
+constexpr unsigned kCopyItersB = TileN / kRowsPerGroup;
+constexpr unsigned kCopySlots = 2;
+constexpr unsigned kStagger = @stagger@;
+constexpr unsigned kSwizzleMod = 8;
+
+@include vectors.hip.inc@
+@include inputs.hip.inc@
+
+// Static LDS: 4 slots * (4 * 96 + 4 * 96) * 16 B = 49152 B.
+@include helpers32.hip.inc@
+
+@include lane.hip.inc@
+    const unsigned copy_pack = tid % kPacks;
+    const unsigned copy_base = tid / kPacks;
+
+    // ---- Global prefetch, LDS publication and fragment reads ---------------
+@include copy32.hip.inc@
+
+    __device__ __forceinline__ void publish_a(const CopyA& src, unsigned slot) {
+        Panel& panel = lds[slot];
+#pragma unroll
+        for (unsigned i = 0; i < kCopyItersA; ++i)
+            *addr_lds_a_store(panel, copy_pack, copy_base + i * kRowsPerGroup) = src.data[i];
+    }
+
+    __device__ __forceinline__ void publish_b(const CopyB& src, unsigned slot) {
+        Panel& panel = lds[slot];
+#pragma unroll
+        for (unsigned i = 0; i < kCopyItersB; ++i)
+            *addr_lds_b_store(panel, copy_pack, copy_base + i * kRowsPerGroup) = src.data[i];
+    }
+
+    __device__ __forceinline__ void read_k16_a(FragA& dst, unsigned slot, unsigned sub_k) {
+        const Panel& panel = lds[slot];
+#pragma unroll
+        for (unsigned i = 0; i < kRepeatM; ++i)
+            dst.data[i] = load_frag_a(panel, wave_row + i * kWmmaM + lane_row16, sub_k);
+    }
+
+    __device__ __forceinline__ void read_k16_b(FragB& dst, unsigned slot, unsigned sub_k) {
+        const Panel& panel = lds[slot];
+#pragma unroll
+        for (unsigned j = 0; j < kRepeatN; ++j)
+            dst.data[j] = load_frag_b(panel, wave_col + j * kWmmaN + lane_row16, sub_k);
+    }
+
+
+@include compute.hip.inc@
+
+    // Scalar variables prevent AMDGPUPromoteAlloca from inflating static LDS above 49152 B.
+    CopyA vcopy_a0, vcopy_a1;
+    CopyB vcopy_b0, vcopy_b1;
+    FragA vfrag_a0, vfrag_a1;
+    FragB vfrag_b0, vfrag_b1;
+
+    // Workgroup barriers protect shared panels between publication and reuse.
+    // ---- Prologue: prime only existing tiles -------------------------------
+    __device__ __forceinline__ void prologue() {
+        prefetch_a(vcopy_a0, 0);
+        prefetch_b(vcopy_b0, 0);
+        if (1 < tiles) prefetch_a(vcopy_a1, 1);
+        publish_a(vcopy_a0, 0);
+        if (1 < tiles) prefetch_b(vcopy_b1, 1);
+        publish_b(vcopy_b0, 0);
+        if (2 < tiles) prefetch_a(vcopy_a0, 2);
+        if (1 < tiles) publish_a(vcopy_a1, 1);
+        if (2 < tiles) prefetch_b(vcopy_b0, 2);
+        if (1 < tiles) publish_b(vcopy_b1, 1);
+        __syncthreads();
+        read_k16_a(vfrag_a0, 0, 0);
+        read_k16_b(vfrag_b0, 0, 0);
+    }
+
+    // ---- Core loop: guard future loads and slot turnover at the tail --------
+    __device__ __forceinline__ void coreloop(unsigned q) {
+        const unsigned cur_lds = q % BuffCnt;
+        const unsigned next_lds = (q + 1) % BuffCnt;
+        const unsigned w_lds = (q + 2) % BuffCnt;
+        const bool w_even = ((q + 2) % kCopySlots) == 0;
+
+        read_k16_a(vfrag_a1, cur_lds, 1);
+        read_k16_b(vfrag_b1, cur_lds, 1);
+        if (q + 3 < tiles) {
+            if (w_even) prefetch_a(vcopy_a1, q + 3);
+            else prefetch_a(vcopy_a0, q + 3);
+        }
+        if (q + 2 < tiles) {
+            if (w_even) publish_a(vcopy_a0, w_lds);
+            else publish_a(vcopy_a1, w_lds);
+        }
+        if (q + 3 < tiles) {
+            if (w_even) prefetch_b(vcopy_b1, q + 3);
+            else prefetch_b(vcopy_b0, q + 3);
+        }
+        if (q + 2 < tiles) {
+            if (w_even) publish_b(vcopy_b0, w_lds);
+            else publish_b(vcopy_b1, w_lds);
+        }
+        compute(vfrag_a0, vfrag_b0);
+        if (q + 1 < tiles) __syncthreads();
+        compute(vfrag_a1, vfrag_b1);
+        if (q + 1 < tiles) {
+            read_k16_a(vfrag_a0, next_lds, 0);
+            read_k16_b(vfrag_b0, next_lds, 0);
+        }
+    }
+
+@include write.hip.inc@
+void @kernel@(
+@include launch.hip.inc@
+    state.prologue();
+    for (unsigned q = 0; q < tiles; ++q)
+        state.coreloop(q);
+    state.write_back(C, ldc);
+}

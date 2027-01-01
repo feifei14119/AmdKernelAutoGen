@@ -1,0 +1,4419 @@
+{
+ "schema": "wmma-lds/1",
+ "source": "measured ATT",
+ "unit": "ATT ticks",
+ "target": "gfx1100",
+ "wave_size": 32,
+ "op": "v_wmma_f32_16x16x16_f16",
+ "lds_bytes": 65536,
+ "address_pattern": "duplicated half-wave, swizzled TileK, 48x2 by 48x2",
+ "window": "fixed A/B and accumulator order; D/M (idle control: s_mov_b32) then lgkmcnt(0), s_mov_b32",
+ "aggregation": "median of capture medians; gaps within iteration, interval between successive starts",
+ "decoder_sha256": "fa09e76390b7e5b7195f0385cc0a2dd99445ce4e246c493077f4d9b7825bf02d",
+ "limits": [
+  "One decoded wave per batch launch. Waves per workgroup do not imply measured occupancy.",
+  "Marker gaps include queueing and scheduling. No isolated LDS latency or WMMA completion.",
+  "Loop interval includes branch, control and loop-carried accumulator reuse.",
+  "No VMEM, barriers within the loop, other register orders or unmeasured schedules."
+ ],
+ "raw_sha256": "c5f7f937197bb46337f25d59f1113404831f92ff0e0c879f81931c4bc7f923f0",
+ "environment_hash": "2d723c72540f7e7a2c66002a46910de2fffdea23ffb5b97e0f1d9ee82c8a91fc",
+ "runs": [
+  {
+   "id": "20261216T192833-b3bfce2e71ca",
+   "threads": 32,
+   "reverse": false
+  },
+  {
+   "id": "20261216T192835-036a1d4e665e",
+   "threads": 32,
+   "reverse": true
+  },
+  {
+   "id": "20261216T192836-838fa9af262a",
+   "threads": 32,
+   "reverse": false
+  },
+  {
+   "id": "20261216T192837-ae2a2ee71ae3",
+   "threads": 32,
+   "reverse": true
+  },
+  {
+   "id": "20261216T192838-a9737fbfe432",
+   "threads": 128,
+   "reverse": false
+  },
+  {
+   "id": "20261216T192839-444b7f3124b7",
+   "threads": 128,
+   "reverse": true
+  },
+  {
+   "id": "20261216T192840-cda5b97beb17",
+   "threads": 128,
+   "reverse": false
+  },
+  {
+   "id": "20261216T192842-ac2a8929b08c",
+   "threads": 128,
+   "reverse": true
+  }
+ ],
+ "cases": [
+  {
+   "name": "empty",
+   "threads": 32,
+   "order": "",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    3.0,
+    4.0
+   ],
+   "ds_gaps": [],
+   "wmma_gaps": [],
+   "last_ds_to_marker": null,
+   "last_op_to_wait": {
+    "median": 3.0,
+    "captures": [
+     3,
+     3,
+     3,
+     3
+    ],
+    "min": 3,
+    "max": 3
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 4.0,
+    "captures": [
+     4,
+     4,
+     4,
+     4
+    ],
+    "min": 4,
+    "max": 4
+   },
+   "first_to_marker": {
+    "median": 4.0,
+    "captures": [
+     4,
+     4,
+     4,
+     4
+    ],
+    "min": 4,
+    "max": 4
+   },
+   "iteration_interval": {
+    "median": 26.0,
+    "captures": [
+     26.0,
+     26.0,
+     26.0,
+     26.0
+    ],
+    "min": 26,
+    "max": 26
+   }
+  },
+  {
+   "name": "matrix",
+   "threads": 32,
+   "order": "MMMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    13.0,
+    30.0,
+    47.0,
+    64.0,
+    81.0,
+    98.0,
+    115.0,
+    118.0,
+    132.0
+   ],
+   "ds_gaps": [],
+   "wmma_gaps": [
+    1.0,
+    12.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0
+   ],
+   "last_ds_to_marker": null,
+   "last_op_to_wait": {
+    "median": 3.0,
+    "captures": [
+     3,
+     3,
+     3,
+     3
+    ],
+    "min": 3,
+    "max": 3
+   },
+   "wait_to_marker": {
+    "median": 14.0,
+    "captures": [
+     14,
+     14,
+     14,
+     14
+    ],
+    "min": 14,
+    "max": 14
+   },
+   "last_op_to_marker": {
+    "median": 17.0,
+    "captures": [
+     17,
+     17,
+     17,
+     17
+    ],
+    "min": 17,
+    "max": 17
+   },
+   "first_to_marker": {
+    "median": 132.0,
+    "captures": [
+     132,
+     132,
+     132,
+     132
+    ],
+    "min": 132,
+    "max": 166
+   },
+   "iteration_interval": {
+    "median": 153.0,
+    "captures": [
+     153.0,
+     153.0,
+     153.0,
+     153.0
+    ],
+    "min": 153,
+    "max": 187
+   }
+  },
+  {
+   "name": "reads",
+   "threads": 32,
+   "order": "DDDDDDDDDDDD",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    84.0,
+    85.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [],
+   "last_ds_to_marker": {
+    "median": 74.0,
+    "captures": [
+     74,
+     98,
+     74,
+     74
+    ],
+    "min": 74,
+    "max": 98
+   },
+   "last_op_to_wait": {
+    "median": 73.0,
+    "captures": [
+     73,
+     97,
+     73,
+     73
+    ],
+    "min": 73,
+    "max": 97
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 74.0,
+    "captures": [
+     74,
+     98,
+     74,
+     74
+    ],
+    "min": 74,
+    "max": 98
+   },
+   "first_to_marker": {
+    "median": 85.0,
+    "captures": [
+     85,
+     109,
+     85,
+     85
+    ],
+    "min": 85,
+    "max": 109
+   },
+   "iteration_interval": {
+    "median": 106.0,
+    "captures": [
+     106.0,
+     130.0,
+     106.0,
+     106.0
+    ],
+    "min": 106,
+    "max": 130
+   }
+  },
+  {
+   "name": "cluster",
+   "threads": 32,
+   "order": "DDDDDDDDDDDDMMMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    18.0,
+    19.0,
+    20.0,
+    21.0,
+    22.0,
+    23.0,
+    24.0,
+    25.0,
+    43.0,
+    67.0,
+    68.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    18.0
+   ],
+   "last_ds_to_marker": {
+    "median": 57.0,
+    "captures": [
+     57,
+     81,
+     57,
+     57
+    ],
+    "min": 57,
+    "max": 81
+   },
+   "last_op_to_wait": {
+    "median": 24.0,
+    "captures": [
+     24,
+     48,
+     24,
+     24
+    ],
+    "min": 24,
+    "max": 48
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 25.0,
+    "captures": [
+     25,
+     49,
+     25,
+     25
+    ],
+    "min": 25,
+    "max": 49
+   },
+   "first_to_marker": {
+    "median": 68.0,
+    "captures": [
+     68,
+     92,
+     68,
+     68
+    ],
+    "min": 68,
+    "max": 92
+   },
+   "iteration_interval": {
+    "median": 291.0,
+    "captures": [
+     291.0,
+     291.0,
+     291.0,
+     291.0
+    ],
+    "min": 291,
+    "max": 291
+   }
+  },
+  {
+   "name": "split6_1",
+   "threads": 32,
+   "order": "DDDDDDMDDDDDDMMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    48.0,
+    49.0,
+    50.0,
+    51.0,
+    52.0,
+    53.0,
+    60.0,
+    61.0,
+    62.0,
+    63.0,
+    64.0,
+    65.0,
+    66.0,
+    67.0,
+    96.0,
+    97.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    43.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    48.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 29.0,
+    "captures": [
+     29,
+     41,
+     29,
+     29
+    ],
+    "min": 29,
+    "max": 41
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 30.0,
+    "captures": [
+     30,
+     42,
+     30,
+     30
+    ],
+    "min": 30,
+    "max": 42
+   },
+   "first_to_marker": {
+    "median": 97.0,
+    "captures": [
+     97,
+     108,
+     97,
+     97
+    ],
+    "min": 97,
+    "max": 108
+   },
+   "iteration_interval": {
+    "median": 316.0,
+    "captures": [
+     316.0,
+     315.0,
+     316.0,
+     316.0
+    ],
+    "min": 315,
+    "max": 316
+   }
+  },
+  {
+   "name": "split6_2",
+   "threads": 32,
+   "order": "DDDDDDMMDDDDDDMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    81.0,
+    82.0,
+    83.0,
+    84.0,
+    85.0,
+    86.0,
+    93.0,
+    94.0,
+    95.0,
+    96.0,
+    97.0,
+    98.0,
+    99.0,
+    129.0,
+    130.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    76.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    80.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 30.0,
+    "captures": [
+     30,
+     42,
+     30,
+     30
+    ],
+    "min": 30,
+    "max": 42
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 31.0,
+    "captures": [
+     31,
+     43,
+     31,
+     31
+    ],
+    "min": 31,
+    "max": 43
+   },
+   "first_to_marker": {
+    "median": 130.0,
+    "captures": [
+     130,
+     142,
+     130,
+     130
+    ],
+    "min": 130,
+    "max": 142
+   },
+   "iteration_interval": {
+    "median": 315.0,
+    "captures": [
+     315.0,
+     315.0,
+     315.0,
+     315.0
+    ],
+    "min": 315,
+    "max": 315
+   }
+  },
+  {
+   "name": "split6_3",
+   "threads": 32,
+   "order": "DDDDDDMMMDDDDDDMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    115.0,
+    116.0,
+    117.0,
+    118.0,
+    119.0,
+    120.0,
+    127.0,
+    128.0,
+    129.0,
+    130.0,
+    131.0,
+    132.0,
+    163.0,
+    164.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    110.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    113.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 31.0,
+    "captures": [
+     31,
+     43,
+     31,
+     31
+    ],
+    "min": 31,
+    "max": 43
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 32.0,
+    "captures": [
+     32,
+     44,
+     32,
+     32
+    ],
+    "min": 32,
+    "max": 44
+   },
+   "first_to_marker": {
+    "median": 164.0,
+    "captures": [
+     164,
+     176,
+     164,
+     164
+    ],
+    "min": 164,
+    "max": 176
+   },
+   "iteration_interval": {
+    "median": 315.0,
+    "captures": [
+     315.0,
+     315.0,
+     315.0,
+     315.0
+    ],
+    "min": 315,
+    "max": 315
+   }
+  },
+  {
+   "name": "split6_4",
+   "threads": 32,
+   "order": "DDDDDDMMMMDDDDDDMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    149.0,
+    150.0,
+    151.0,
+    152.0,
+    153.0,
+    154.0,
+    161.0,
+    162.0,
+    163.0,
+    164.0,
+    165.0,
+    197.0,
+    198.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    144.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    146.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 32.0,
+    "captures": [
+     32,
+     44,
+     32,
+     32
+    ],
+    "min": 32,
+    "max": 44
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 33.0,
+    "captures": [
+     33,
+     45,
+     33,
+     33
+    ],
+    "min": 33,
+    "max": 45
+   },
+   "first_to_marker": {
+    "median": 198.0,
+    "captures": [
+     198,
+     210,
+     198,
+     198
+    ],
+    "min": 198,
+    "max": 210
+   },
+   "iteration_interval": {
+    "median": 315.0,
+    "captures": [
+     315.0,
+     315.0,
+     315.0,
+     315.0
+    ],
+    "min": 315,
+    "max": 315
+   }
+  },
+  {
+   "name": "split6_5",
+   "threads": 32,
+   "order": "DDDDDDMMMMMDDDDDDMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    183.0,
+    184.0,
+    185.0,
+    186.0,
+    187.0,
+    188.0,
+    195.0,
+    196.0,
+    197.0,
+    198.0,
+    231.0,
+    232.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    178.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    179.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 33.0,
+    "captures": [
+     33,
+     45,
+     33,
+     33
+    ],
+    "min": 33,
+    "max": 45
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 34.0,
+    "captures": [
+     34,
+     46,
+     34,
+     34
+    ],
+    "min": 34,
+    "max": 46
+   },
+   "first_to_marker": {
+    "median": 232.0,
+    "captures": [
+     232,
+     244,
+     232,
+     232
+    ],
+    "min": 232,
+    "max": 244
+   },
+   "iteration_interval": {
+    "median": 315.0,
+    "captures": [
+     315.0,
+     315.0,
+     315.0,
+     315.0
+    ],
+    "min": 315,
+    "max": 315
+   }
+  },
+  {
+   "name": "split6_6",
+   "threads": 32,
+   "order": "DDDDDDMMMMMMDDDDDDMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    217.0,
+    218.0,
+    219.0,
+    220.0,
+    221.0,
+    222.0,
+    229.0,
+    230.0,
+    231.0,
+    265.0,
+    266.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    212.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    212.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 34.0,
+    "captures": [
+     34,
+     46,
+     34,
+     34
+    ],
+    "min": 34,
+    "max": 46
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 35.0,
+    "captures": [
+     35,
+     47,
+     35,
+     35
+    ],
+    "min": 35,
+    "max": 47
+   },
+   "first_to_marker": {
+    "median": 266.0,
+    "captures": [
+     266,
+     278,
+     266,
+     266
+    ],
+    "min": 266,
+    "max": 278
+   },
+   "iteration_interval": {
+    "median": 315.0,
+    "captures": [
+     315.0,
+     315.0,
+     315.0,
+     315.0
+    ],
+    "min": 315,
+    "max": 315
+   }
+  },
+  {
+   "name": "split6_7",
+   "threads": 32,
+   "order": "DDDDDDMMMMMMMDDDDDDMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    251.0,
+    252.0,
+    253.0,
+    254.0,
+    255.0,
+    256.0,
+    263.0,
+    264.0,
+    299.0,
+    300.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    246.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    245.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 35.0,
+    "captures": [
+     35,
+     47,
+     35,
+     35
+    ],
+    "min": 35,
+    "max": 47
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 36.0,
+    "captures": [
+     36,
+     48,
+     36,
+     36
+    ],
+    "min": 36,
+    "max": 48
+   },
+   "first_to_marker": {
+    "median": 300.0,
+    "captures": [
+     300,
+     312,
+     300,
+     300
+    ],
+    "min": 300,
+    "max": 312
+   },
+   "iteration_interval": {
+    "median": 321.0,
+    "captures": [
+     321.0,
+     333.0,
+     321.0,
+     321.0
+    ],
+    "min": 321,
+    "max": 333
+   }
+  },
+  {
+   "name": "split6_8",
+   "threads": 32,
+   "order": "DDDDDDMMMMMMMMDDDDDDM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    285.0,
+    286.0,
+    287.0,
+    288.0,
+    289.0,
+    290.0,
+    297.0,
+    333.0,
+    334.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    280.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    278.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 36.0,
+    "captures": [
+     36,
+     48,
+     36,
+     36
+    ],
+    "min": 36,
+    "max": 48
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 37.0,
+    "captures": [
+     37,
+     49,
+     37,
+     37
+    ],
+    "min": 37,
+    "max": 49
+   },
+   "first_to_marker": {
+    "median": 334.0,
+    "captures": [
+     334,
+     346,
+     334,
+     334
+    ],
+    "min": 334,
+    "max": 346
+   },
+   "iteration_interval": {
+    "median": 355.0,
+    "captures": [
+     355.0,
+     367.0,
+     355.0,
+     355.0
+    ],
+    "min": 355,
+    "max": 367
+   }
+  },
+  {
+   "name": "split6_9",
+   "threads": 32,
+   "order": "DDDDDDMMMMMMMMMDDDDDD",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    37.0,
+    302.0,
+    303.0,
+    304.0,
+    305.0,
+    306.0,
+    307.0,
+    350.0,
+    351.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    297.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    18.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "last_op_to_wait": {
+    "median": 43.0,
+    "captures": [
+     43,
+     55,
+     43,
+     43
+    ],
+    "min": 43,
+    "max": 55
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 44.0,
+    "captures": [
+     44,
+     56,
+     44,
+     44
+    ],
+    "min": 44,
+    "max": 56
+   },
+   "first_to_marker": {
+    "median": 351.0,
+    "captures": [
+     351,
+     363,
+     351,
+     351
+    ],
+    "min": 351,
+    "max": 363
+   },
+   "iteration_interval": {
+    "median": 372.0,
+    "captures": [
+     372.0,
+     384.0,
+     372.0,
+     372.0
+    ],
+    "min": 372,
+    "max": 384
+   }
+  },
+  {
+   "name": "split4_1",
+   "threads": 32,
+   "order": "DDDDMDDDDMDDDDMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    10.0,
+    45.0,
+    46.0,
+    47.0,
+    48.0,
+    55.0,
+    90.0,
+    91.0,
+    92.0,
+    93.0,
+    100.0,
+    101.0,
+    102.0,
+    103.0,
+    104.0,
+    105.0,
+    106.0,
+    126.0,
+    127.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    42.0,
+    1.0,
+    1.0,
+    1.0,
+    42.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    45.0,
+    45.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 34.0,
+    "captures": [
+     34,
+     42,
+     34,
+     34
+    ],
+    "min": 34,
+    "max": 42
+   },
+   "last_op_to_wait": {
+    "median": 20.0,
+    "captures": [
+     20,
+     28,
+     20,
+     20
+    ],
+    "min": 20,
+    "max": 28
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 21.0,
+    "captures": [
+     21,
+     29,
+     21,
+     21
+    ],
+    "min": 21,
+    "max": 29
+   },
+   "first_to_marker": {
+    "median": 127.0,
+    "captures": [
+     127,
+     135,
+     127,
+     127
+    ],
+    "min": 127,
+    "max": 135
+   },
+   "iteration_interval": {
+    "median": 322.0,
+    "captures": [
+     322.0,
+     322.0,
+     322.0,
+     322.0
+    ],
+    "min": 322,
+    "max": 322
+   }
+  },
+  {
+   "name": "split4_2",
+   "threads": 32,
+   "order": "DDDDMMDDDDMMDDDDMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    10.0,
+    11.0,
+    79.0,
+    80.0,
+    81.0,
+    82.0,
+    89.0,
+    90.0,
+    158.0,
+    159.0,
+    160.0,
+    161.0,
+    168.0,
+    169.0,
+    170.0,
+    171.0,
+    172.0,
+    194.0,
+    195.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    76.0,
+    1.0,
+    1.0,
+    1.0,
+    76.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    78.0,
+    1.0,
+    78.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 34.0,
+    "captures": [
+     34,
+     42,
+     34,
+     34
+    ],
+    "min": 34,
+    "max": 42
+   },
+   "last_op_to_wait": {
+    "median": 22.0,
+    "captures": [
+     22,
+     30,
+     22,
+     22
+    ],
+    "min": 22,
+    "max": 30
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 23.0,
+    "captures": [
+     23,
+     31,
+     23,
+     23
+    ],
+    "min": 23,
+    "max": 31
+   },
+   "first_to_marker": {
+    "median": 195.0,
+    "captures": [
+     195,
+     203,
+     195,
+     195
+    ],
+    "min": 195,
+    "max": 203
+   },
+   "iteration_interval": {
+    "median": 322.0,
+    "captures": [
+     322.0,
+     322.0,
+     322.0,
+     322.0
+    ],
+    "min": 322,
+    "max": 322
+   }
+  },
+  {
+   "name": "split4_3",
+   "threads": 32,
+   "order": "DDDDMMMDDDDMMMDDDDMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    10.0,
+    11.0,
+    12.0,
+    113.0,
+    114.0,
+    115.0,
+    116.0,
+    123.0,
+    124.0,
+    125.0,
+    226.0,
+    227.0,
+    228.0,
+    229.0,
+    236.0,
+    237.0,
+    238.0,
+    262.0,
+    263.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    110.0,
+    1.0,
+    1.0,
+    1.0,
+    110.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    111.0,
+    1.0,
+    1.0,
+    111.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 34.0,
+    "captures": [
+     34,
+     42,
+     34,
+     34
+    ],
+    "min": 34,
+    "max": 42
+   },
+   "last_op_to_wait": {
+    "median": 24.0,
+    "captures": [
+     24,
+     32,
+     24,
+     24
+    ],
+    "min": 24,
+    "max": 32
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 25.0,
+    "captures": [
+     25,
+     33,
+     25,
+     25
+    ],
+    "min": 25,
+    "max": 33
+   },
+   "first_to_marker": {
+    "median": 263.0,
+    "captures": [
+     263,
+     271,
+     263,
+     263
+    ],
+    "min": 263,
+    "max": 271
+   },
+   "iteration_interval": {
+    "median": 322.0,
+    "captures": [
+     322.0,
+     322.0,
+     322.0,
+     322.0
+    ],
+    "min": 322,
+    "max": 322
+   }
+  },
+  {
+   "name": "split4_4",
+   "threads": 32,
+   "order": "DDDDMMMMDDDDMMMMDDDDM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    147.0,
+    148.0,
+    149.0,
+    150.0,
+    157.0,
+    158.0,
+    159.0,
+    160.0,
+    294.0,
+    295.0,
+    296.0,
+    297.0,
+    304.0,
+    330.0,
+    331.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    144.0,
+    1.0,
+    1.0,
+    1.0,
+    144.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    144.0,
+    1.0,
+    1.0,
+    1.0,
+    144.0
+   ],
+   "last_ds_to_marker": {
+    "median": 34.0,
+    "captures": [
+     34,
+     42,
+     34,
+     34
+    ],
+    "min": 34,
+    "max": 42
+   },
+   "last_op_to_wait": {
+    "median": 26.0,
+    "captures": [
+     26,
+     34,
+     26,
+     26
+    ],
+    "min": 26,
+    "max": 34
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 27.0,
+    "captures": [
+     27,
+     35,
+     27,
+     27
+    ],
+    "min": 27,
+    "max": 35
+   },
+   "first_to_marker": {
+    "median": 331.0,
+    "captures": [
+     331,
+     339,
+     331,
+     331
+    ],
+    "min": 331,
+    "max": 339
+   },
+   "iteration_interval": {
+    "median": 352.0,
+    "captures": [
+     352.0,
+     360.0,
+     352.0,
+     352.0
+    ],
+    "min": 352,
+    "max": 360
+   }
+  },
+  {
+   "name": "split2",
+   "threads": 32,
+   "order": "DDMDDMDDMDDMDDMDDMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    8.0,
+    43.0,
+    44.0,
+    51.0,
+    86.0,
+    87.0,
+    94.0,
+    129.0,
+    130.0,
+    137.0,
+    172.0,
+    173.0,
+    180.0,
+    215.0,
+    216.0,
+    223.0,
+    224.0,
+    225.0,
+    226.0,
+    239.0,
+    240.0
+   ],
+   "ds_gaps": [
+    1.0,
+    42.0,
+    1.0,
+    42.0,
+    1.0,
+    42.0,
+    1.0,
+    42.0,
+    1.0,
+    42.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    43.0,
+    43.0,
+    43.0,
+    43.0,
+    43.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 24.0,
+    "captures": [
+     24,
+     24,
+     24,
+     24
+    ],
+    "min": 24,
+    "max": 24
+   },
+   "last_op_to_wait": {
+    "median": 13.0,
+    "captures": [
+     13,
+     13,
+     13,
+     13
+    ],
+    "min": 13,
+    "max": 13
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 14.0,
+    "captures": [
+     14,
+     14,
+     14,
+     14
+    ],
+    "min": 14,
+    "max": 14
+   },
+   "first_to_marker": {
+    "median": 240.0,
+    "captures": [
+     240,
+     240,
+     240,
+     240
+    ],
+    "min": 240,
+    "max": 240
+   },
+   "iteration_interval": {
+    "median": 343.0,
+    "captures": [
+     343.0,
+     343.0,
+     343.0,
+     343.0
+    ],
+    "min": 343,
+    "max": 343
+   }
+  },
+  {
+   "name": "alternate",
+   "threads": 32,
+   "order": "DMDMDMDMDMDMDMDMDMDDD",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    7.0,
+    42.0,
+    49.0,
+    84.0,
+    91.0,
+    126.0,
+    133.0,
+    168.0,
+    175.0,
+    210.0,
+    217.0,
+    252.0,
+    259.0,
+    294.0,
+    301.0,
+    336.0,
+    343.0,
+    378.0,
+    379.0,
+    380.0,
+    410.0,
+    411.0
+   ],
+   "ds_gaps": [
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0,
+    42.0
+   ],
+   "last_ds_to_marker": {
+    "median": 31.0,
+    "captures": [
+     31,
+     35,
+     31,
+     31
+    ],
+    "min": 31,
+    "max": 35
+   },
+   "last_op_to_wait": {
+    "median": 30.0,
+    "captures": [
+     30,
+     34,
+     30,
+     30
+    ],
+    "min": 30,
+    "max": 34
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 31.0,
+    "captures": [
+     31,
+     35,
+     31,
+     31
+    ],
+    "min": 31,
+    "max": 35
+   },
+   "first_to_marker": {
+    "median": 411.0,
+    "captures": [
+     411,
+     415,
+     411,
+     411
+    ],
+    "min": 411,
+    "max": 415
+   },
+   "iteration_interval": {
+    "median": 432.0,
+    "captures": [
+     432.0,
+     436.0,
+     432.0,
+     432.0
+    ],
+    "min": 432,
+    "max": 436
+   }
+  },
+  {
+   "name": "empty",
+   "threads": 128,
+   "order": "",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    3.0,
+    4.0
+   ],
+   "ds_gaps": [],
+   "wmma_gaps": [],
+   "last_ds_to_marker": null,
+   "last_op_to_wait": {
+    "median": 3.0,
+    "captures": [
+     3,
+     3,
+     3,
+     3
+    ],
+    "min": 3,
+    "max": 3
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 4.0,
+    "captures": [
+     4,
+     4,
+     4,
+     4
+    ],
+    "min": 4,
+    "max": 4
+   },
+   "first_to_marker": {
+    "median": 4.0,
+    "captures": [
+     4,
+     4,
+     4,
+     4
+    ],
+    "min": 4,
+    "max": 4
+   },
+   "iteration_interval": {
+    "median": 26.0,
+    "captures": [
+     26.0,
+     26.0,
+     26.0,
+     26.0
+    ],
+    "min": 26,
+    "max": 27
+   }
+  },
+  {
+   "name": "matrix",
+   "threads": 128,
+   "order": "MMMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    9.0,
+    31.5,
+    49.0,
+    66.0,
+    85.0,
+    102.0,
+    119.0,
+    136.0,
+    139.0,
+    153.0
+   ],
+   "ds_gaps": [],
+   "wmma_gaps": [
+    9.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0
+   ],
+   "last_ds_to_marker": null,
+   "last_op_to_wait": {
+    "median": 3.0,
+    "captures": [
+     3,
+     3,
+     3,
+     3
+    ],
+    "min": 3,
+    "max": 3
+   },
+   "wait_to_marker": {
+    "median": 14.0,
+    "captures": [
+     14,
+     14,
+     14,
+     14
+    ],
+    "min": 14,
+    "max": 31
+   },
+   "last_op_to_marker": {
+    "median": 17.0,
+    "captures": [
+     17,
+     17,
+     17,
+     17
+    ],
+    "min": 17,
+    "max": 34
+   },
+   "first_to_marker": {
+    "median": 153.0,
+    "captures": [
+     153,
+     153,
+     153,
+     153
+    ],
+    "min": 130,
+    "max": 204
+   },
+   "iteration_interval": {
+    "median": 186.75,
+    "captures": [
+     187.0,
+     186.5,
+     187.0,
+     185.0
+    ],
+    "min": 158,
+    "max": 236
+   }
+  },
+  {
+   "name": "reads",
+   "threads": 128,
+   "order": "DDDDDDDDDDDD",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    17.0,
+    20.5,
+    28.0,
+    188.0,
+    189.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    9.0,
+    1.0,
+    7.5
+   ],
+   "wmma_gaps": [],
+   "last_ds_to_marker": {
+    "median": 160.5,
+    "captures": [
+     105,
+     225,
+     104,
+     216
+    ],
+    "min": 70,
+    "max": 242
+   },
+   "last_op_to_wait": {
+    "median": 159.5,
+    "captures": [
+     104,
+     224,
+     103,
+     215
+    ],
+    "min": 69,
+    "max": 241
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 160.5,
+    "captures": [
+     105,
+     225,
+     104,
+     216
+    ],
+    "min": 70,
+    "max": 242
+   },
+   "first_to_marker": {
+    "median": 189.0,
+    "captures": [
+     116,
+     268,
+     115,
+     262
+    ],
+    "min": 81,
+    "max": 323
+   },
+   "iteration_interval": {
+    "median": 225.25,
+    "captures": [
+     154.0,
+     310.0,
+     144.0,
+     296.5
+    ],
+    "min": 102,
+    "max": 362
+   }
+  },
+  {
+   "name": "cluster",
+   "threads": 128,
+   "order": "DDDDDDDDDDDDMMMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    33.5,
+    42.5,
+    59.0,
+    69.0,
+    78.0,
+    87.0,
+    96.0,
+    105.0,
+    131.0,
+    164.0,
+    178.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    35.0
+   ],
+   "last_ds_to_marker": {
+    "median": 167.0,
+    "captures": [
+     132,
+     167,
+     184,
+     167
+    ],
+    "min": 74,
+    "max": 236
+   },
+   "last_op_to_wait": {
+    "median": 39.0,
+    "captures": [
+     75,
+     3,
+     93,
+     3
+    ],
+    "min": 3,
+    "max": 93
+   },
+   "wait_to_marker": {
+    "median": 7.5,
+    "captures": [
+     1,
+     14,
+     1,
+     14
+    ],
+    "min": 1,
+    "max": 31
+   },
+   "last_op_to_marker": {
+    "median": 50.5,
+    "captures": [
+     76,
+     25,
+     94,
+     17
+    ],
+    "min": 17,
+    "max": 94
+   },
+   "first_to_marker": {
+    "median": 178.0,
+    "captures": [
+     143,
+     178,
+     195,
+     178
+    ],
+    "min": 85,
+    "max": 247
+   },
+   "iteration_interval": {
+    "median": 350.0,
+    "captures": [
+     298.0,
+     392.0,
+     333.0,
+     367.0
+    ],
+    "min": 206,
+    "max": 426
+   }
+  },
+  {
+   "name": "split6_1",
+   "threads": 128,
+   "order": "DDDDDDMDDDDDDMMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    8.0,
+    231.0,
+    232.0,
+    233.0,
+    234.0,
+    235.0,
+    236.0,
+    243.0,
+    244.0,
+    245.0,
+    246.0,
+    247.0,
+    248.0,
+    249.0,
+    256.0,
+    302.5,
+    303.5
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    226.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    235.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    7.0
+   ],
+   "last_ds_to_marker": {
+    "median": 71.5,
+    "captures": [
+     69,
+     62,
+     74,
+     90
+    ],
+    "min": 60,
+    "max": 202
+   },
+   "last_op_to_wait": {
+    "median": 50.5,
+    "captures": [
+     48,
+     41,
+     53,
+     69
+    ],
+    "min": 3,
+    "max": 74
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 32
+   },
+   "last_op_to_marker": {
+    "median": 51.5,
+    "captures": [
+     49,
+     42,
+     54,
+     70
+    ],
+    "min": 35,
+    "max": 75
+   },
+   "first_to_marker": {
+    "median": 303.5,
+    "captures": [
+     300,
+     307,
+     284,
+     335
+    ],
+    "min": 243,
+    "max": 340
+   },
+   "iteration_interval": {
+    "median": 445.5,
+    "captures": [
+     445.0,
+     446.0,
+     411.0,
+     462.5
+    ],
+    "min": 372,
+    "max": 463
+   }
+  },
+  {
+   "name": "split6_2",
+   "threads": 128,
+   "order": "DDDDDDMMDDDDDDMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    19.0,
+    164.5,
+    165.5,
+    166.5,
+    167.5,
+    168.5,
+    169.5,
+    182.5,
+    191.5,
+    209.0,
+    218.0,
+    227.0,
+    236.0,
+    247.5,
+    276.0,
+    283.5
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    159.5,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    7.0,
+    163.5,
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    12.5
+   ],
+   "last_ds_to_marker": {
+    "median": 112.0,
+    "captures": [
+     139,
+     73,
+     156,
+     85
+    ],
+    "min": 55,
+    "max": 156
+   },
+   "last_op_to_wait": {
+    "median": 28.5,
+    "captures": [
+     3,
+     54,
+     3,
+     66
+    ],
+    "min": 3,
+    "max": 72
+   },
+   "wait_to_marker": {
+    "median": 7.5,
+    "captures": [
+     14,
+     1,
+     14,
+     1
+    ],
+    "min": 1,
+    "max": 14
+   },
+   "last_op_to_marker": {
+    "median": 36.0,
+    "captures": [
+     17,
+     55,
+     17,
+     67
+    ],
+    "min": 17,
+    "max": 73
+   },
+   "first_to_marker": {
+    "median": 283.5,
+    "captures": [
+     214,
+     336,
+     231,
+     350
+    ],
+    "min": 213,
+    "max": 370
+   },
+   "iteration_interval": {
+    "median": 445.5,
+    "captures": [
+     429.0,
+     462.0,
+     412.0,
+     462.0
+    ],
+    "min": 395,
+    "max": 496
+   }
+  },
+  {
+   "name": "split6_3",
+   "threads": 128,
+   "order": "DDDDDDMMMDDDDDDMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    19.5,
+    189.0,
+    190.0,
+    191.0,
+    192.0,
+    193.0,
+    194.0,
+    201.0,
+    208.0,
+    217.0,
+    226.0,
+    235.0,
+    248.0,
+    269.5,
+    277.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    184.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    6.5,
+    181.5,
+    7.0,
+    9.0,
+    9.0,
+    9.0,
+    13.0
+   ],
+   "last_ds_to_marker": {
+    "median": 93.0,
+    "captures": [
+     122,
+     49,
+     105,
+     81
+    ],
+    "min": 42,
+    "max": 122
+   },
+   "last_op_to_wait": {
+    "median": 15.5,
+    "captures": [
+     3,
+     28,
+     3,
+     60
+    ],
+    "min": 3,
+    "max": 71
+   },
+   "wait_to_marker": {
+    "median": 7.5,
+    "captures": [
+     14,
+     1,
+     14,
+     1
+    ],
+    "min": 1,
+    "max": 31
+   },
+   "last_op_to_marker": {
+    "median": 23.0,
+    "captures": [
+     17,
+     29,
+     17,
+     61
+    ],
+    "min": 17,
+    "max": 72
+   },
+   "first_to_marker": {
+    "median": 277.0,
+    "captures": [
+     230,
+     306,
+     248,
+     335
+    ],
+    "min": 213,
+    "max": 370
+   },
+   "iteration_interval": {
+    "median": 446.0,
+    "captures": [
+     445.0,
+     446.0,
+     446.0,
+     471.0
+    ],
+    "min": 411,
+    "max": 497
+   }
+  },
+  {
+   "name": "split6_4",
+   "threads": 128,
+   "order": "DDDDDDMMMMDDDDDDMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    23.0,
+    214.5,
+    215.5,
+    216.5,
+    217.5,
+    218.5,
+    219.5,
+    228.5,
+    229.5,
+    234.0,
+    251.5,
+    265.0,
+    286.5,
+    294.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    209.5,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    6.0,
+    211.5,
+    1.0,
+    3.0,
+    9.0,
+    13.5
+   ],
+   "last_ds_to_marker": {
+    "median": 65.5,
+    "captures": [
+     70,
+     61,
+     88,
+     60
+    ],
+    "min": 60,
+    "max": 122
+   },
+   "last_op_to_wait": {
+    "median": 24.0,
+    "captures": [
+     9,
+     40,
+     3,
+     39
+    ],
+    "min": 3,
+    "max": 71
+   },
+   "wait_to_marker": {
+    "median": 4.5,
+    "captures": [
+     8,
+     1,
+     14,
+     1
+    ],
+    "min": 1,
+    "max": 31
+   },
+   "last_op_to_marker": {
+    "median": 28.5,
+    "captures": [
+     17,
+     41,
+     17,
+     40
+    ],
+    "min": 17,
+    "max": 72
+   },
+   "first_to_marker": {
+    "median": 294.0,
+    "captures": [
+     262,
+     306,
+     282,
+     339
+    ],
+    "min": 262,
+    "max": 354
+   },
+   "iteration_interval": {
+    "median": 488.5,
+    "captures": [
+     476.0,
+     497.0,
+     480.0,
+     497.0
+    ],
+    "min": 446,
+    "max": 531
+   }
+  },
+  {
+   "name": "split6_5",
+   "threads": 128,
+   "order": "DDDDDDMMMMMDDDDDDMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0,
+    25.0,
+    248.5,
+    249.5,
+    250.5,
+    251.5,
+    252.5,
+    253.5,
+    262.5,
+    263.5,
+    264.5,
+    273.5,
+    314.0,
+    315.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    243.5,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    10.0,
+    238.0,
+    1.0,
+    1.0,
+    11.0
+   ],
+   "last_ds_to_marker": {
+    "median": 68.5,
+    "captures": [
+     80,
+     66,
+     71,
+     52
+    ],
+    "min": 40,
+    "max": 95
+   },
+   "last_op_to_wait": {
+    "median": 47.5,
+    "captures": [
+     60,
+     45,
+     50,
+     31
+    ],
+    "min": 19,
+    "max": 74
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 48.5,
+    "captures": [
+     61,
+     46,
+     51,
+     32
+    ],
+    "min": 20,
+    "max": 75
+   },
+   "first_to_marker": {
+    "median": 315.0,
+    "captures": [
+     323,
+     311,
+     319,
+     297
+    ],
+    "min": 253,
+    "max": 361
+   },
+   "iteration_interval": {
+    "median": 490.75,
+    "captures": [
+     493.0,
+     488.5,
+     497.0,
+     471.5
+    ],
+    "min": 428,
+    "max": 514
+   }
+  },
+  {
+   "name": "split6_6",
+   "threads": 128,
+   "order": "DDDDDDMMMMMMDDDDDDMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    14.0,
+    19.5,
+    28.5,
+    41.5,
+    247.5,
+    248.5,
+    249.5,
+    250.5,
+    251.5,
+    252.5,
+    260.5,
+    261.5,
+    268.0,
+    307.0,
+    308.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    242.5,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    3.0,
+    9.0,
+    13.0,
+    218.5,
+    1.0,
+    6.5
+   ],
+   "last_ds_to_marker": {
+    "median": 54.5,
+    "captures": [
+     85,
+     44,
+     57,
+     52
+    ],
+    "min": 35,
+    "max": 93
+   },
+   "last_op_to_wait": {
+    "median": 39.0,
+    "captures": [
+     70,
+     23,
+     47,
+     31
+    ],
+    "min": 14,
+    "max": 78
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 40.0,
+    "captures": [
+     71,
+     24,
+     48,
+     32
+    ],
+    "min": 15,
+    "max": 79
+   },
+   "first_to_marker": {
+    "median": 308.0,
+    "captures": [
+     362,
+     272,
+     336,
+     280
+    ],
+    "min": 246,
+    "max": 387
+   },
+   "iteration_interval": {
+    "median": 465.5,
+    "captures": [
+     468.0,
+     480.0,
+     463.0,
+     463.0
+    ],
+    "min": 429,
+    "max": 514
+   }
+  },
+  {
+   "name": "split6_7",
+   "threads": 128,
+   "order": "DDDDDDMMMMMMMDDDDDDMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    18.5,
+    27.5,
+    36.5,
+    45.5,
+    58.0,
+    255.0,
+    256.0,
+    257.0,
+    258.0,
+    259.0,
+    260.0,
+    269.5,
+    276.5,
+    326.5,
+    327.5
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    250.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    3.5,
+    9.0,
+    9.0,
+    9.0,
+    12.5,
+    212.0,
+    7.0
+   ],
+   "last_ds_to_marker": {
+    "median": 59.0,
+    "captures": [
+     87,
+     61,
+     57,
+     52
+    ],
+    "min": 40,
+    "max": 87
+   },
+   "last_op_to_wait": {
+    "median": 44.0,
+    "captures": [
+     73,
+     40,
+     48,
+     31
+    ],
+    "min": 26,
+    "max": 73
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 45.0,
+    "captures": [
+     74,
+     41,
+     49,
+     32
+    ],
+    "min": 27,
+    "max": 74
+   },
+   "first_to_marker": {
+    "median": 327.5,
+    "captures": [
+     397,
+     268,
+     387,
+     263
+    ],
+    "min": 244,
+    "max": 421
+   },
+   "iteration_interval": {
+    "median": 444.0,
+    "captures": [
+     442.0,
+     446.0,
+     463.0,
+     428.0
+    ],
+    "min": 396,
+    "max": 497
+   }
+  },
+  {
+   "name": "split6_8",
+   "threads": 128,
+   "order": "DDDDDDMMMMMMMMDDDDDDM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    17.0,
+    26.0,
+    35.0,
+    44.0,
+    53.0,
+    66.0,
+    265.5,
+    266.5,
+    267.5,
+    268.5,
+    269.5,
+    270.5,
+    275.5,
+    317.0,
+    318.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    260.5,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    4.0,
+    9.0,
+    9.0,
+    9.0,
+    9.0,
+    12.0,
+    207.5
+   ],
+   "last_ds_to_marker": {
+    "median": 55.5,
+    "captures": [
+     69,
+     51,
+     60,
+     35
+    ],
+    "min": 35,
+    "max": 96
+   },
+   "last_op_to_wait": {
+    "median": 43.5,
+    "captures": [
+     61,
+     35,
+     52,
+     31
+    ],
+    "min": 30,
+    "max": 92
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 44.5,
+    "captures": [
+     62,
+     36,
+     53,
+     32
+    ],
+    "min": 31,
+    "max": 93
+   },
+   "first_to_marker": {
+    "median": 318.0,
+    "captures": [
+     405,
+     246,
+     390,
+     245
+    ],
+    "min": 228,
+    "max": 438
+   },
+   "iteration_interval": {
+    "median": 427.0,
+    "captures": [
+     434.5,
+     436.5,
+     419.5,
+     411.0
+    ],
+    "min": 394,
+    "max": 481
+   }
+  },
+  {
+   "name": "split6_9",
+   "threads": 128,
+   "order": "DDDDDDMMMMMMMMMDDDDDD",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    12.0,
+    13.0,
+    25.0,
+    42.0,
+    59.0,
+    84.5,
+    101.5,
+    118.5,
+    146.0,
+    335.0,
+    336.0,
+    337.0,
+    338.0,
+    339.0,
+    340.0,
+    381.5,
+    382.5
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    330.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    9.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0,
+    17.0,
+    26.5
+   ],
+   "last_ds_to_marker": {
+    "median": 57.5,
+    "captures": [
+     61,
+     54,
+     41,
+     64
+    ],
+    "min": 35,
+    "max": 77
+   },
+   "last_op_to_wait": {
+    "median": 56.5,
+    "captures": [
+     60,
+     53,
+     40,
+     63
+    ],
+    "min": 34,
+    "max": 76
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 57.5,
+    "captures": [
+     61,
+     54,
+     41,
+     64
+    ],
+    "min": 35,
+    "max": 77
+   },
+   "first_to_marker": {
+    "median": 382.5,
+    "captures": [
+     470,
+     380,
+     385,
+     372
+    ],
+    "min": 354,
+    "max": 470
+   },
+   "iteration_interval": {
+    "median": 407.25,
+    "captures": [
+     490.5,
+     402.5,
+     406.0,
+     408.5
+    ],
+    "min": 376,
+    "max": 491
+   }
+  },
+  {
+   "name": "split4_1",
+   "threads": 128,
+   "order": "DDDDMDDDDMDDDDMMMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    11.5,
+    120.0,
+    121.0,
+    122.0,
+    123.0,
+    131.0,
+    247.5,
+    248.5,
+    249.5,
+    250.5,
+    259.0,
+    260.0,
+    261.0,
+    262.0,
+    263.0,
+    264.0,
+    265.0,
+    326.5,
+    327.5
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    117.0,
+    1.0,
+    1.0,
+    1.0,
+    50.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    120.5,
+    60.5,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 93.5,
+    "captures": [
+     88,
+     140,
+     55,
+     99
+    ],
+    "min": 40,
+    "max": 141
+   },
+   "last_op_to_wait": {
+    "median": 57.5,
+    "captures": [
+     74,
+     3,
+     41,
+     82
+    ],
+    "min": 3,
+    "max": 82
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     14,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 31
+   },
+   "last_op_to_marker": {
+    "median": 58.5,
+    "captures": [
+     75,
+     17,
+     42,
+     83
+    ],
+    "min": 17,
+    "max": 83
+   },
+   "first_to_marker": {
+    "median": 327.5,
+    "captures": [
+     431,
+     217,
+     281,
+     374
+    ],
+    "min": 198,
+    "max": 451
+   },
+   "iteration_interval": {
+    "median": 470.75,
+    "captures": [
+     523.0,
+     431.5,
+     388.0,
+     510.0
+    ],
+    "min": 370,
+    "max": 540
+   }
+  },
+  {
+   "name": "split4_2",
+   "threads": 128,
+   "order": "DDDDMMDDDDMMDDDDMMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    13.0,
+    14.0,
+    86.5,
+    87.5,
+    88.5,
+    89.5,
+    98.0,
+    99.0,
+    172.0,
+    173.0,
+    174.0,
+    175.0,
+    183.5,
+    191.5,
+    200.5,
+    221.5,
+    238.5,
+    248.5,
+    256.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    83.5,
+    1.0,
+    1.0,
+    1.0,
+    83.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    85.5,
+    1.0,
+    85.0,
+    6.0,
+    9.0,
+    13.0,
+    17.0
+   ],
+   "last_ds_to_marker": {
+    "median": 79.5,
+    "captures": [
+     88,
+     56,
+     90,
+     71
+    ],
+    "min": 55,
+    "max": 107
+   },
+   "last_op_to_wait": {
+    "median": 10.0,
+    "captures": [
+     3,
+     17,
+     3,
+     57
+    ],
+    "min": 3,
+    "max": 57
+   },
+   "wait_to_marker": {
+    "median": 7.5,
+    "captures": [
+     14,
+     1,
+     14,
+     1
+    ],
+    "min": 1,
+    "max": 14
+   },
+   "last_op_to_marker": {
+    "median": 17.5,
+    "captures": [
+     17,
+     18,
+     17,
+     58
+    ],
+    "min": 17,
+    "max": 58
+   },
+   "first_to_marker": {
+    "median": 256.0,
+    "captures": [
+     228,
+     263,
+     249,
+     381
+    ],
+    "min": 228,
+    "max": 381
+   },
+   "iteration_interval": {
+    "median": 459.0,
+    "captures": [
+     442.0,
+     476.0,
+     413.5,
+     510.0
+    ],
+    "min": 395,
+    "max": 510
+   }
+  },
+  {
+   "name": "split4_3",
+   "threads": 128,
+   "order": "DDDDMMMDDDDMMMDDDDMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    13.0,
+    14.0,
+    15.0,
+    154.0,
+    155.0,
+    156.0,
+    157.0,
+    166.0,
+    167.0,
+    168.0,
+    306.0,
+    307.0,
+    308.0,
+    309.0,
+    319.0,
+    320.0,
+    321.0,
+    373.0,
+    374.0
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    151.0,
+    1.0,
+    1.0,
+    1.0,
+    150.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    152.0,
+    1.0,
+    1.0,
+    151.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 65.0,
+    "captures": [
+     67,
+     63,
+     46,
+     69
+    ],
+    "min": 28,
+    "max": 70
+   },
+   "last_op_to_wait": {
+    "median": 52.0,
+    "captures": [
+     54,
+     50,
+     36,
+     56
+    ],
+    "min": 18,
+    "max": 57
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 53.0,
+    "captures": [
+     55,
+     51,
+     37,
+     57
+    ],
+    "min": 19,
+    "max": 58
+   },
+   "first_to_marker": {
+    "median": 374.0,
+    "captures": [
+     342,
+     406,
+     323,
+     412
+    ],
+    "min": 256,
+    "max": 412
+   },
+   "iteration_interval": {
+    "median": 501.5,
+    "captures": [
+     493.0,
+     510.0,
+     465.0,
+     510.0
+    ],
+    "min": 397,
+    "max": 533
+   }
+  },
+  {
+   "name": "split4_4",
+   "threads": 128,
+   "order": "DDDDMMMMDDDDMMMMDDDDM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    11.5,
+    12.5,
+    13.5,
+    14.5,
+    196.5,
+    197.5,
+    198.5,
+    199.5,
+    208.0,
+    209.0,
+    210.0,
+    211.0,
+    367.5,
+    368.5,
+    369.5,
+    370.5,
+    379.0,
+    426.5,
+    427.5
+   ],
+   "ds_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    193.5,
+    1.0,
+    1.0,
+    1.0,
+    168.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    1.0,
+    1.0,
+    1.0,
+    193.5,
+    1.0,
+    1.0,
+    1.0,
+    168.0
+   ],
+   "last_ds_to_marker": {
+    "median": 56.0,
+    "captures": [
+     34,
+     67,
+     45,
+     69
+    ],
+    "min": 34,
+    "max": 71
+   },
+   "last_op_to_wait": {
+    "median": 46.5,
+    "captures": [
+     26,
+     56,
+     37,
+     58
+    ],
+    "min": 26,
+    "max": 60
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 47.5,
+    "captures": [
+     27,
+     57,
+     38,
+     59
+    ],
+    "min": 27,
+    "max": 61
+   },
+   "first_to_marker": {
+    "median": 427.5,
+    "captures": [
+     381,
+     474,
+     409,
+     446
+    ],
+    "min": 364,
+    "max": 478
+   },
+   "iteration_interval": {
+    "median": 474.75,
+    "captures": [
+     431.0,
+     527.0,
+     439.5,
+     510.0
+    ],
+    "min": 414,
+    "max": 544
+   }
+  },
+  {
+   "name": "split2",
+   "threads": 128,
+   "order": "DDMDDMDDMDDMDDMDDMMMM",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    1.0,
+    9.0,
+    35.0,
+    36.0,
+    44.0,
+    104.0,
+    105.0,
+    113.0,
+    150.5,
+    151.5,
+    159.5,
+    225.0,
+    226.0,
+    234.0,
+    277.0,
+    278.0,
+    286.0,
+    287.0,
+    288.0,
+    289.0,
+    315.0,
+    316.0
+   ],
+   "ds_gaps": [
+    1.0,
+    34.0,
+    1.0,
+    42.0,
+    1.0,
+    37.5,
+    1.0,
+    76.5,
+    1.0,
+    42.5,
+    1.0
+   ],
+   "wmma_gaps": [
+    35.0,
+    43.0,
+    38.5,
+    77.5,
+    43.5,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "last_ds_to_marker": {
+    "median": 44.5,
+    "captures": [
+     26,
+     46,
+     46,
+     43
+    ],
+    "min": 24,
+    "max": 60
+   },
+   "last_op_to_wait": {
+    "median": 31.5,
+    "captures": [
+     15,
+     33,
+     35,
+     30
+    ],
+    "min": 13,
+    "max": 47
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 32.5,
+    "captures": [
+     16,
+     34,
+     36,
+     31
+    ],
+    "min": 14,
+    "max": 48
+   },
+   "first_to_marker": {
+    "median": 316.0,
+    "captures": [
+     415,
+     217,
+     434,
+     214
+    ],
+    "min": 214,
+    "max": 521
+   },
+   "iteration_interval": {
+    "median": 472.0,
+    "captures": [
+     570.0,
+     391.0,
+     553.0,
+     391.0
+    ],
+    "min": 327,
+    "max": 681
+   }
+  },
+  {
+   "name": "alternate",
+   "threads": 128,
+   "order": "DMDMDMDMDMDMDMDMDMDDD",
+   "iterations": 52,
+   "issue": [
+    0.0,
+    7.0,
+    42.0,
+    49.0,
+    77.5,
+    84.5,
+    119.0,
+    126.0,
+    161.5,
+    168.5,
+    213.5,
+    220.5,
+    264.0,
+    271.0,
+    314.5,
+    321.5,
+    361.0,
+    368.0,
+    408.5,
+    409.5,
+    410.5,
+    450.0,
+    451.0
+   ],
+   "ds_gaps": [
+    42.0,
+    34.0,
+    34.0,
+    34.5,
+    34.0,
+    35.5,
+    51.0,
+    46.5,
+    47.5,
+    1.0,
+    1.0
+   ],
+   "wmma_gaps": [
+    42.0,
+    34.0,
+    34.0,
+    34.5,
+    34.0,
+    35.0,
+    51.5,
+    46.5
+   ],
+   "last_ds_to_marker": {
+    "median": 36.0,
+    "captures": [
+     37,
+     34,
+     38,
+     35
+    ],
+    "min": 22,
+    "max": 54
+   },
+   "last_op_to_wait": {
+    "median": 35.0,
+    "captures": [
+     36,
+     33,
+     37,
+     34
+    ],
+    "min": 21,
+    "max": 53
+   },
+   "wait_to_marker": {
+    "median": 1.0,
+    "captures": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "min": 1,
+    "max": 1
+   },
+   "last_op_to_marker": {
+    "median": 36.0,
+    "captures": [
+     37,
+     34,
+     38,
+     35
+    ],
+    "min": 22,
+    "max": 54
+   },
+   "first_to_marker": {
+    "median": 451.0,
+    "captures": [
+     494,
+     436,
+     466,
+     402
+    ],
+    "min": 347,
+    "max": 677
+   },
+   "iteration_interval": {
+    "median": 474.5,
+    "captures": [
+     509.5,
+     460.0,
+     489.0,
+     443.5
+    ],
+    "min": 382,
+    "max": 698
+   }
+  }
+ ]
+}
