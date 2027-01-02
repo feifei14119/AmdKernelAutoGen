@@ -34,7 +34,14 @@ def records(path):
         return list(csv.DictReader(stream))
 
 
-def budgets(study=STUDY):
+def regression_keys(study):
+    keys = (study.parent / "regression/cases.txt").read_text().splitlines()
+    if not keys or len(keys) != len(set(keys)) or any(not k.strip() for k in keys):
+        raise ValueError("empty or duplicate regression cases")
+    return keys
+
+
+def budgets(study=STUDY, *, full=False):
     """Project the authorized last-stage budget only. No scores, winner IDs or COs."""
     base = records(study / "final-audit.csv")
     inventory = {p["problem_id"]: p for p in records(study / "problems.csv")}
@@ -44,9 +51,12 @@ def budgets(study=STUDY):
         raise ValueError("inventory coverage mismatch")
     limit, = [ast.literal_eval(n.value) for n in ast.parse((study / "search.py").read_text()).body
               if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "FINALIST_LIMIT" for t in n.targets)]
+    selected_keys = None if full else regression_keys(study)
     plans = []
     for i, row in enumerate(base, 1):
         key = row["problem_id"]
+        if selected_keys is not None and key not in selected_keys:
+            continue
         spec = inventory[key]
         selected = stages[key]
         if int(selected["index"]) != i:
@@ -72,6 +82,8 @@ def budgets(study=STUDY):
         plans.append(dict(key=key, problem=problem, stage=stage, finalists=limit, count=count, options=options,
                           rounds=int(row["rounds"]), screen=int(row["screen_rounds"]),
                           confirm=int(row["confirm_rounds"])))
+    if selected_keys is not None and [plan["key"] for plan in plans] != selected_keys:
+        raise ValueError("unknown or out-of-order regression cases")
     return plans
 
 
@@ -272,9 +284,8 @@ def reproduce(study, out):
     from llm_study import context_confirm as cc
     plans = data(out / "budgets.json")
     inventory = cc.serial.table.inventory()
-    if (not plans or len(plans) != len(inventory)
-            or set(inventory) != {p["key"] for p in plans}):
-        raise ValueError("incomplete workload inventory")
+    if [p["key"] for p in plans] != regression_keys(study):
+        raise ValueError("regression selection mismatch")
     for index, plan in enumerate(plans, 1):
         case = out / f"case-{index:03d}"
         if cc.serial.workload(inventory[plan["key"]]) != plan["problem"]:
@@ -292,10 +303,12 @@ def reproduce(study, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("study", type=Path)
-    parser.add_argument("out", type=Path)
+    parser.add_argument("out", type=Path, nargs="?")
     parser.add_argument("--gpu", action="store_true")
     args = parser.parse_args()
     if args.gpu:
+        if args.out is None:
+            parser.error("--gpu requires an output directory")
         reproduce(args.study, args.out)
     else:
         print(json.dumps(budgets(args.study), indent=2))

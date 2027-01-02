@@ -2,6 +2,10 @@
 
 本目录管理模型问题、整核对照和逐题交付。生成器在 [kernel_gen/gemm](../../kernel_gen/gemm/AGENTS.md)。先读 [gfx1100 测量规则](../../AGENTS.md)、[模型来源和布局](llm_study/README.md)、[已知故障](../../doc/known_issues.md)。以下命令使用同一个 Bash 会话，路径按当前仓库结构给出。旧 JSON 内的 `gfx1100/op`、`llm_study/results` 和 `/tmp` 是历史记录，不要按原绝对路径执行或批量改写历史。
 
+## 日常性能回归
+
+默认只跑 [regression/cases.txt](regression/cases.txt) 中的 7 题，按[回归说明](regression/README.md)使用 Harness 的 mlop 门和同一清单交叉复测。不得把子集通过写成 134 题全部通过。仅当用户明确要求完整研究或全量复现时执行第 6 节全表流程。单题排障、归档一致性检查和既有测量要求不变。
+
 ## 先选择复现目标
 
 | 目标 | 执行章节 | 成功依据 |

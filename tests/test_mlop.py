@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import sys
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -10,7 +11,7 @@ from harness.adapters import mlop, mlop_cross
 
 
 def test_projection_matches_inventory_and_hides_prior_performance():
-    plans = mlop.budgets()
+    plans = mlop.budgets(full=True)
     assert [p["key"] for p in plans] == [
         row["problem_id"] for row in mlop.records(mlop.STUDY / "final-audit.csv")]
     assert all(p["count"] > 0 and p["rounds"] > 0 for p in plans)
@@ -136,3 +137,32 @@ def test_panel_precision_and_identity(tmp_path):
     panel = dict(index=["a"], candidates={"a":dict(sha256="changed")})
     with pytest.raises(ValueError, match="identity"):
         mlop._bind(panel, {"a":dict(co_sha256="expected")}, ["a"])
+
+
+def test_regression_selection(tmp_path):
+    from harness.adapters import gfx1100
+    plans = mlop.budgets()
+    full = mlop.budgets(full=True)
+    assert plans == [full[i - 1] for i in (11, 16, 27, 40, 50, 94, 103)]
+    for axis in "mnk":
+        values = [p["problem"][axis] for p in full]
+        assert {min(values), max(values)} <= {p["problem"][axis] for p in plans}
+    peak = max(mlop.records(mlop.STUDY / "performance.csv"), key=lambda r: float(r["ours_TFLOPS"]))
+    assert peak["problem_id"] in {p["key"] for p in plans}
+    cases = gfx1100.prepare_cases("mlop", tmp_path)
+    assert list(cases.values()) == plans == mlop.data(tmp_path / "budgets.json")
+    with pytest.raises(ValueError, match="partial reproduction"):
+        gfx1100.validate_output("mlop", tmp_path)
+
+
+def test_regression_runner_uses_only_selected_cases(tmp_path, monkeypatch):
+    plans = mlop.budgets()
+    seen = []
+    monkeypatch.setattr(mlop, "evaluate", lambda study, case, plan, cc: seen.append(plan))
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    mlop.write(tmp_path / "budgets.json", plans)
+    mlop.reproduce(mlop.STUDY, tmp_path)
+    assert seen == plans
+    (tmp_path / "budgets.json").write_text(json.dumps(plans[:-1]))
+    with pytest.raises(ValueError, match="selection mismatch"):
+        mlop.reproduce(mlop.STUDY, tmp_path)

@@ -62,7 +62,7 @@ python3 -B -m harness cancel inventory-demo
 
 ### 逐题恢复
 
-MLOP 运行在独立快照，使用受信起点中的预算声明。运行中可检查 HARNESS_HOME/checkpoints 下各运行 ID 的逐题清单。手动恢复使用 `python3 -B -m harness run TASK mlop --gpu --resume-id RUN_ID`。服务自动查找同一任务和源码最近的中断记录。保留整个证据库和先前快照，原始候选清单中的绝对路径仍指向原实验。已开始计时但没有封存的题需独立审查，禁止静默换用下一轮。
+MLOP 日常性能回归与交叉验证默认只跑[七题子集](../../gfx1100/mlop/gemm/regression/README.md)。MLOP 运行在独立快照，使用受信起点中的预算声明。运行中可检查 HARNESS_HOME/checkpoints 下各运行 ID 的逐题清单。手动恢复使用 `python3 -B -m harness run TASK mlop --gpu --resume-id RUN_ID`。服务自动查找同一任务和源码最近的中断记录。保留整个证据库和先前快照，原始候选清单中的绝对路径仍指向原实验。已开始计时但没有封存的题需独立审查，禁止静默换用下一轮。
 
 交叉验证先用 `python3 -B -m harness.adapters.mlop_cross --archive ARCHIVE` 核对历史参考，再加 `--outputs OUTPUT --snapshot SNAPSHOT --out CROSS --gpu`，将标准输出重定向到独立 JSONL 文件。保留原始 S6 构建。省略 --gpu 可读取已完成的交叉面板。不要把仅离线核对参考的结果计为真机复现。
 

@@ -298,6 +298,7 @@ def source_view(root, gate, *, comparison=False):
     if comparison:
         sources += [bench / "out/fixed-build", bench / "out/llama-hip/bin"]
     else:
+        sources.append(study.parent / "regression/cases.txt")
         sources += [study / name for name in ("serial.py", "table.py", "search.py", "problems.csv",
                                              "context_confirm.py")]
         sources += [gemm / stage / name for stage in ("S1_design", "S2_hip", "S3_asm")
