@@ -68,7 +68,7 @@ def _view(root, sources, revisions, writable):
     return mounts
 
 
-def prepare(root, output, argv, writable=(), inputs=(), gpu=False, *, sources=None, revisions=()):
+def prepare(root, output, argv, writable=(), inputs=(), gpu=False, *, sources=None, revisions=(), ephemeral=False):
     if root.is_symlink() or output.is_symlink():
         raise ValueError("linked sandbox root")
     root, output = root.resolve(strict=True), output.resolve(strict=True)
@@ -88,7 +88,7 @@ def prepare(root, output, argv, writable=(), inputs=(), gpu=False, *, sources=No
     for item in (Path(site.getusersitepackages()), *inputs):
         if item.exists():
             bind += ["--ro-bind", str(item), str(item)]
-    bind += ["--bind", str(output), str(output)]
+    bind += ["--tmpfs", str(output)] if ephemeral else ["--bind", str(output), str(output)]
     if sources is None:
         bind += ["--ro-bind", str(root), str(root)]
         bind += _mounts(root, writable)

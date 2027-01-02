@@ -56,7 +56,7 @@ python3 -B -m harness job inventory-demo
 python3 -B -m harness cancel inventory-demo
 ```
 
-无 systemd 时用前台 serve 或进程监管器，追加 --once 可只处理一步。跨注销运行需要主机启用长期用户服务。示例用两个本地角色检查真实 Git 清单和对象连通性。角色表由管理员部署，任务只能指定角色。普通角色在无网络只读副本内从 stdin 接收 role、objective、prompt、revision 和直接依赖的答案，stdout 返回包含 status、summary、tokens 的 JSON，可附 patch。服务不自动应用补丁。配置 gateway 为 true 时由可信宿主命令对接外部 AI，管理员须确保服务仅处理提交的上下文、准确计量且没有候选代码执行权限。请勿将未经授权的私有数据交给外部服务。验收步骤使用 role 为 gate，task 和 gate 指定已创建的验收任务和门。GPU 还需步骤 gpu 为 true 且服务传入 --gpu。任务执行成功不代替 check 的交付验收。
+无 systemd 时用前台 serve 或进程监管器，追加 --once 可只处理一步。跨注销运行需要主机启用长期用户服务。示例用两个本地角色检查真实 Git 清单和对象连通性。角色表由管理员部署，任务只能指定角色。普通角色在无网络只读副本内从 stdin 接收 role、objective、prompt、revision 和直接依赖的答案，stdout 返回包含 status、summary、tokens 的 JSON，可附 patch。服务不自动应用补丁。第六阶段起禁用 gateway=true 宿主命令，网络访问统一经[模型代理](runtime.md)。请勿将未经授权的私有数据交给外部服务。验收步骤使用 role 为 gate，task 和 gate 指定已创建的验收任务和门。GPU 还需步骤 gpu 为 true 且服务传入 --gpu。任务执行成功不代替 check 的交付验收。
 
 预算字段 seconds、gpu_seconds、max_attempts、max_experiments、max_failures、max_tokens 分别控制总运行时间、GPU 步骤时间、每步尝试次数、总尝试次数、累计失败和令牌用量。服务端需同时限制单次模型调用，任务服务只能在收到用量后核算令牌预算。任务工作进程异常退出后由下一次 tick 核查 PID、启动时间、快照和证据，再决定是否重派。
 

@@ -257,7 +257,7 @@ def _runner(runner, job, step, folder, timeout):
             raise ValueError("invalid runner result")
         data = json.dumps(result, allow_nan=False)
     except BaseException as error:
-        data = json.dumps(dict(status="unresolved", error=repr(error)))
+        data = json.dumps(dict(status="unresolved", error=type(error).__name__))
     (folder / "runner.json").write_text(data)
 
 

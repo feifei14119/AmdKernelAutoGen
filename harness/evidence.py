@@ -40,7 +40,7 @@ def _source(root):
     def git(*args):
         try:
             return subprocess.check_output(
-                ["git", *args], cwd=root, stderr=subprocess.DEVNULL, timeout=10)
+                ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", *args], cwd=root, stderr=subprocess.DEVNULL, timeout=10)
         except (OSError, subprocess.SubprocessError):
             return None
 

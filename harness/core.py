@@ -3,7 +3,6 @@ from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import re
-import subprocess
 import uuid
 from pathlib import Path
 
@@ -15,7 +14,7 @@ PROJECTS = {"gfx1100": gfx1100}
 
 
 def git(root, *args):
-    return subprocess.check_output(["git", *args], cwd=root, text=True).rstrip("\n")
+    return snapshot._git(root, *args).decode().rstrip("\n")
 
 
 def digest(value):

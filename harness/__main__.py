@@ -9,6 +9,8 @@ from . import core, evidence, resources, snapshot
 
 
 def cli():
+    from . import secrets
+    secrets.isolate()
     p = argparse.ArgumentParser()
     p.add_argument("--home", type=Path, default=os.getenv("HARNESS_HOME",
                    "~/.local/state/AmdKernelAutoGen/harness"))
@@ -48,7 +50,7 @@ def cli():
         return learning.failures(home, a.project)
     if a.action == "regress":
         return learning.replay(home, root, a.key, a.gpu)
-    if a.action in ("serve", "submit", "job", "cancel"):
+    if a.action in ("serve", "submit", "job", "cancel", "apply"):
         return service.cli(a, home, root)
     if a.action == "review":
         from . import review
