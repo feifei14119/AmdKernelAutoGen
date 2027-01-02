@@ -37,3 +37,9 @@ base=/tmp/neo.LHOkZhCh/gfx1100/kernel_gen/gemm/S5_isaOpt/out/online/179890055039
 python3 -B -m pytest -q S5_isaOpt/test/test_weighted_panel.py S5_isaOpt/test/test_online.py
 python3 -B -m S5_isaOpt.weighted "$base" "$(mktemp -d)/results"
 ```
+
+## B 与公共检查
+
+同批 search/round-00000.json 至 round-00007.json 按 validation_order 各有 6 条 screen 和 confirm，合计 48。按顺序各设计预排布回执 Core SCLK 为 8797、8771.5、9446.25、10431、21788.75、21773.75、22133.25、22032.75。B 最高 106.815 标称 TFLOPS，只作第零轮观察。stats.seconds 合计约 22.0 秒，stage_seconds 合计约 40.8 秒，均非纯构造 CPU。F 尚在搜索。
+
+在 gfx1100 以 ff0f543 执行 `./test/check_generalization.sh /tmp/neo.LHOkZhCh/generic` 成功。generic.json 仅 6/56 通过，分别为 conflicts、odd_cycles、repeat_lds、repeat_stream、residency、streams，其余 50 项含排名均失败。issue-ranking.json 留出 estimate 72 条，父项方向正确 54，保留冠军 18/18，漏掉改善 18/54，预编译 estimate 37.84 微秒，steady 105.35 微秒。不能据此硬剪或宣称预测达标。
