@@ -24,3 +24,16 @@ F 已启动，尚未确认任何性能。Peek 未通过，CSV 0/134，禁止提�
 ## 首版单次构造
 
 在 gfx1100 执行 `python3 -B -m pytest -q asm_opt/test/test_weighted.py`，30 项通过。独立审查及主管复核未见算子、形状、历史或图案分支。硬边由 Domain 和 Space 控制，性能边只影响优先级。C 使用最长后继路径，D 用 fast.preview 比较剩余工作、在途结果和就绪同伴，E 以单回边递归估计和折叠压力处理周期竞争。每路径冷启动，共享区只构造一次。压力使用初始时间窗并逐步消减，未解多回边联合约束。CPU 时间不含最终周期回放。单测不能替代完整 ISA、插件、二进制及真机验收，均待完成。
+
+## Peek 离线验收
+
+同批 validation_order 共 8 项，全部通过原始三份回执核验。A/C/D/E 合计 32 个程序，C、D、E 各 8 次单候选构造，各 8/8 通过 ISA 和插件证明、编译。每项均改变顺序，未覆盖可动区域数均为零。构造 CPU 合计依次 0.0780、0.1538、1.1868 秒，墙钟 0.0783、0.1543、1.1869 秒。证据 /tmp/neo-adapter-complete.uzEN49uO/results。复核了脚本的原始 CO 摘要、失败保留与双面板路径，相关 15 项测试通过。未确认新 CO 数值及性能，主循环外窗不代表整核。
+
+在 gfx1100/kernel_gen/gemm 执行，真机须待 F 退出并核验独占后另用新目录加 --gpu。恢复同参数追加 --resume。
+
+```bash
+export PYTHONPATH=../..:.:S1_design
+base=/tmp/neo.LHOkZhCh/gfx1100/kernel_gen/gemm/S5_isaOpt/out/online/1798900550396857037/baseline
+python3 -B -m pytest -q S5_isaOpt/test/test_weighted_panel.py S5_isaOpt/test/test_online.py
+python3 -B -m S5_isaOpt.weighted "$base" "$(mktemp -d)/results"
+```
